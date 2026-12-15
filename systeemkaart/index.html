@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systeemkaart Berry5</title>
+<meta name="claude:search" content="Systeemkaart voor bridge volgens Berry5 voor Clubspelers, zoals de biedcomputer van de speeltafel het speelt. Een ladder toont de openingen naar punten; daaronder geregelde tabellen met openingen, SA-vervolgen, antwoorden, herbiedingen, tweede bijbod, vierde kleur, slem, volgbiedingen, doubletten en uitkomsten. Ook bekend als convention card of biedsysteem-overzicht.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:#14402e;--felt2:#1d5a40;--brass:#d6b15e;--paper:light-dark(#fbfaf6,#101a15);--ink:light-dark(#1b1f1c,#eef0ea);--mute:light-dark(#5b625d,#a9b2ab);--line:light-dark(#d9d6cc,#2a3a31);--red:light-dark(#c0262d,#ff6b6b);--head:light-dark(#14402e,#d6b15e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.r{color:var(--red)}
+header{background:radial-gradient(120% 90% at 30% 0%,var(--felt2),var(--felt));color:#f4f1e6;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(24px,4vw,44px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(34px,5.5vw,52px)/1.05 Fraunces,Georgia,serif;margin:0 0 10px}
+header p{margin:0;max-width:68ch;color:#d9e3dc}
+header .r{color:#ff8a8a}
+.ladder{margin-top:28px;display:grid;gap:8px}
+.lrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:12px;align-items:center}
+.lrow b{font-weight:700;font-size:15px}
+.track{position:relative;height:30px;border-radius:6px;background:rgba(255,255,255,.07)}
+.bar{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--brass);color:#1d1a10;font-size:13px;font-weight:700;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.bar.soft{background:rgba(214,177,94,.45);color:#f4f1e6}
+.axis{position:relative;height:20px;margin-left:calc(9.5em + 12px);font-size:13px;color:#b9c8be}
+.axis span{position:absolute;transform:translateX(-50%)}
+nav{position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);max-width:1240px;margin:0 auto}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 10px;border-radius:8px}
+nav a:hover,nav a:focus-visible{background:var(--line)}
+.scroll{overflow-x:auto}
+main{padding:8px max(5vw,16px) 56px}
+.grid{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:8px 40px}
+section{padding-top:28px}
+h2{font:600 26px/1.15 Fraunces,Georgia,serif;color:var(--head);margin:0 0 4px;padding-top:10px;border-top:3px solid var(--head)}
+h2 small{font:400 14px "Source Sans 3",sans-serif;color:var(--mute);margin-left:6px}
+h3{font-size:16px;margin:18px 0 4px}
+p.n{margin:6px 0;color:var(--mute);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:4px 8px 4px 0}
+td{border-bottom:1px solid var(--line);padding:6px 8px 6px 0;vertical-align:top}
+td:first-child{font-weight:700;white-space:nowrap;padding-right:12px}
+td:last-child{white-space:nowrap;color:var(--mute)}
+td.w{white-space:normal}
+.new{display:inline-block;font-size:13px;font-weight:700;color:light-dark(#7a5a10,#d6b15e);border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:1px}
+footer{max-width:1240px;margin:36px auto 0;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}.lrow{grid-template-columns:minmax(0,6.5em) minmax(0,1fr)}.axis{margin-left:calc(6.5em + 12px)}}
+@media print{nav{display:none}header{background:none;color:#000;padding:0}header p,.axis{color:#333}.track{background:#eee}.bar.soft{color:#000}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Systeemkaart Berry5</h1>
+<p>De afspraken zoals de biedcomputer van de speeltafel ze speelt: <i>Berry5 voor Clubspelers</i>, met wat we bij het nakijken van spellen hebben vastgelegd. Punten zijn honneurpunten (HP), fitpunten (FP) of speelslagen (PT). <span class="new" style="color:#d6b15e">nagekeken</span> = deze afspraak is bij een gecontroleerd spel aangescherpt.</p>
+<div class="ladder" id="ladder" aria-label="Openingen naar aantal honneurpunten"></div>
+<div class="axis" id="axis" aria-hidden="true"></div>
+</div></header>
+
+<nav aria-label="Onderdelen"><div class="scroll">
+<a href="#openingen">Openingen</a><a href="#sa">Na 1SA en 2SA</a><a href="#antwoorden">Antwoorden</a><a href="#herbieding">Herbieding</a><a href="#bijbod">Tweede bijbod</a><a href="#vraag">Vierde kleur</a><a href="#sterk">2♣ en preëmpts</a><a href="#slem">Slem</a><a href="#zij">Zij openen</a><a href="#wij">Zij komen tussen</a><a href="#spel">Uitkomst en signalen</a>
+</div></nav>
+
+<main><div class="grid">
+
+<section id="openingen">
+<h2>Openingen <small>H2</small></h2>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th>Punten</th></tr></thead><tbody>
+<tr><td>1♠ / 1<span class="r">♥</span></td><td class="w">5+ kaart</td><td>12–21</td></tr>
+<tr><td>1<span class="r">♦</span></td><td class="w">4+ kaart</td><td>12–21</td></tr>
+<tr><td>1♣</td><td class="w">2+ kaart: 4-3-3-3 met 4 in een hoge kleur, of 4♥4♠3-2</td><td>12–21</td></tr>
+<tr><td>1SA</td><td class="w">SA-verdeling; ook 5♣4♦, 5♣4♥ of 5♦4♥ met precies 15, en een zwakke 6-kaart ♣/♦ met 6-3-2-2 <span class="new">nagekeken</span></td><td>15–17</td></tr>
+<tr><td>2SA</td><td class="w">SA-verdeling; ook 5-4-2-2 zonder beide hoge kleuren, 4-4-4-1 met een singleton A of H (20–21) of precies 22, 6-kaart ♣/♦ 6-3-2-2 (20–21) <span class="new">nagekeken</span></td><td>20–22</td></tr>
+<tr><td>2♣</td><td class="w">Sterkste opening, vrijwel mancheforcing; ook op speelslagen</td><td>22+ (SA 23+)</td></tr>
+<tr><td>2<span class="r">♦</span> / 2<span class="r">♥</span> / 2♠</td><td class="w">Zwakke twee: 6-kaart (soms 7) van minimale kwaliteit</td><td>5–11</td></tr>
+<tr><td>3 en hoger</td><td class="w">Preëmptief: 7-kaart op drieniveau, 8-kaart op vierniveau</td><td>zwak</td></tr>
+</tbody></table>
+<h3>Wanneer open je?</h3>
+<p class="n">12+ altijd. Met 10–11 de regel van 20 (HP + twee langste kleuren), met −2 voor een singleton H en −1 voor een singleton V of B. In de vierde hand de regel van 15 (HP + aantal ♠). In de uitpas: 2<span class="r">♦</span>/<span class="r">♥</span>/♠ = 6/7-kaart met 10–12.</p>
+<h3>Welke kleur?</h3>
+<p class="n">De langste 5+ kaart; met twee 5-kaarten de hoogste; met alleen 4-kaarten de laagste van ♣/<span class="r">♦</span>, anders 1♣.</p>
+</section>
+
+<section id="sa">
+<h2>Na 1SA en 2SA <small>H3, H9</small></h2>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th>Punten</th></tr></thead><tbody>
+<tr><td>2♣</td><td class="w">Stayman; ook garbage Stayman met zwakke hoge kleuren</td><td>8+ / 0–7</td></tr>
+<tr><td>2<span class="r">♦</span> / 2<span class="r">♥</span></td><td class="w">Jacoby-transfer naar <span class="r">♥</span> / ♠ (5+ kaart)</td><td>elk</td></tr>
+<tr><td>2♠</td><td class="w">6+ kaart in een lage kleur, zwak</td><td>0–7</td></tr>
+<tr><td>2SA</td><td class="w">Invitatie</td><td>9</td></tr>
+<tr><td>3SA</td><td class="w">Manche</td><td>10–16</td></tr>
+<tr><td>4SA</td><td class="w">Azen vragen voor SA (niet kwantitatief)</td><td>17+</td></tr>
+</tbody></table>
+<p class="n">Opener met maximum: na Stayman 3<span class="r">♥</span>/♠ = 5-kaart; na een transfer een sprong = 4+ steun. Na 2SA hetzelfde schema één niveau hoger: 3SA met 4–11, 4SA azen vragen met 12+.</p>
+</section>
+
+<section id="antwoorden">
+<h2>Antwoorden op 1 in een kleur <small>H4</small></h2>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th>Punten</th></tr></thead><tbody>
+<tr><td>Pas</td><td class="w">Geen bod</td><td>0–5</td></tr>
+<tr><td>Nieuwe kleur 1-niv.</td><td class="w">4+ kaart, forcing</td><td>6+</td></tr>
+<tr><td>Nieuwe kleur 2-niv.</td><td class="w">4+ lage kleur, forcing; 2<span class="r">♥</span> na 1♠ = 5+ kaart</td><td>11+ (10+)</td></tr>
+<tr><td>1SA</td><td class="w">Geen fit, geen 4-kaart boven de openingskleur</td><td>6–10</td></tr>
+<tr><td>2 / 3 / 4 hoge kleur</td><td class="w">3+ steun</td><td>FP 6–10 / 11–12 / 13–15</td></tr>
+<tr><td>2SA na 1M</td><td class="w">Berry's Jacoby 2SA: 3+ steun, mancheforcing</td><td>FP 16+</td></tr>
+<tr><td>2 / 3 lage kleur</td><td class="w">Steun (♣ 5+, <span class="r">♦</span> 4+), geen hoge 4-kaart</td><td>FP 6–10 / 11–12</td></tr>
+<tr><td>2SA / 3SA na 1m</td><td class="w">SA met stops / geen 4-kaart buiten de openingskleur</td><td>11–12 / 13–15</td></tr>
+<tr><td>Sprong nieuwe kleur</td><td class="w">Zeer goede 6+ kaart (kwaliteit 14+), geen andere 4-kaart, mancheforcing; na 1♣/<span class="r">♦</span> ook met fit <span class="new">nagekeken</span></td><td>13+ (12+)</td></tr>
+<tr><td>Dubbele sprong</td><td class="w">Splinter: steun, kort in de geboden kleur</td><td>1m: FP 15+ · 1M: FP 13–15</td></tr>
+<tr><td>4<span class="r">♥</span>/♠ nieuw</td><td class="w">7+ kaart, preëmptief</td><td>5–8</td></tr>
+</tbody></table>
+<p class="n">Kleurkeuze: het éénniveau gaat voor, behalve met een hoge 4-kaart, 5+ lage kleur en 12+: dan eerst de lage kleur.</p>
+</section>
+
+<section id="herbieding">
+<h2>Herbieding van de opener <small>H5</small></h2>
+<h3>Na 1-over-1</h3>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th>Punten</th></tr></thead><tbody>
+<tr><td>Steun 2 / 3 / 4</td><td class="w">4+ steun (4 alleen in een hoge kleur)</td><td>FP 11–14 / 15–17 / 18+</td></tr>
+<tr><td>1SA / 2SA</td><td class="w">SA-verdeling</td><td>12–14 / 18–19</td></tr>
+<tr><td>Eigen kleur 2 / 3</td><td class="w">6+ kaart</td><td>10–14 / 15–17</td></tr>
+<tr><td>Nieuwe kleur, lager</td><td class="w">5-4, niet forcing</td><td>10–17</td></tr>
+<tr><td>Reverse</td><td class="w">5-4, hogere nieuwe kleur op tweeniveau</td><td>16–21</td></tr>
+<tr><td>Sprong nieuwe kleur</td><td class="w">Mancheforcing</td><td>18–21</td></tr>
+</tbody></table>
+<h3>Na een sprongantwoord in een nieuwe kleur <span class="new">nagekeken</span></h3>
+<p class="n">Mancheforcing, nooit passen. Na 1X-2<span class="r">♥</span>/♠: met fit (2+) direct 4 (FP 10–13) of 3 / splinter (FP 14+); zonder fit eigen 6-kaart, 5-4, 2SA (11–14) of 3SA (15+). Na een sprong in een lage kleur: SA met stops, een hoge kleur als stop, of de eigen kleur herhalen.</p>
+<h3>Na 2-over-1, 1SA, 2SA of steun</h3>
+<p class="n">2-over-1: 2SA 12–14, eigen kleur 2 (10–14) of 3 (15–21), reverse 15+. 1m-2m: pas FP 11–15, 3m 16–18. 1M-2M: pas FP 11–15, nieuwe kleur of 3M 16–18, 4M 19–21. 1M-3M: pas FP 12–13, 4M 14–19.</p>
+</section>
+
+<section id="bijbod">
+<h2>Tweede bijbod <small>H6</small></h2>
+<h3>Na 1-over-1-over-1 (p.50) <span class="new">nagekeken</span></h3>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th>Punten</th></tr></thead><tbody>
+<tr><td>Pas</td><td class="w">Precies 3-kaart in partners tweede kleur</td><td>6–7</td></tr>
+<tr><td>1SA</td><td class="w">Geen fit, geen zeskaart; geen stop nodig</td><td>6–10</td></tr>
+<tr><td>2 / 3 steun</td><td class="w">Fit in een kleur van partner (♣ = 5+)</td><td>FP 6–10 / 11–12</td></tr>
+<tr><td>2 / 3 / 4 eigen kleur</td><td class="w">6+ kaart (4 alleen hoog)</td><td>6–10 / 11–12 / 13–15</td></tr>
+<tr><td>2SA / 3SA</td><td class="w">Stop in de ongeboden kleur</td><td>11–12 / 13–15</td></tr>
+<tr><td>Vierde kleur</td><td class="w">Vraagbod, mancheforcing. Na 1♣-1<span class="r">♦</span>-1<span class="r">♥</span> is 1♠ echt en 2♠ de vierde kleur</td><td>12+</td></tr>
+</tbody></table>
+<h3>Na een kleurherhaling (p.55–57) <span class="new">nagekeken</span></h3>
+<p class="n">1m-1X-2m: pas 6–10; 3m 3+ steun FP 10–14; eigen 6-kaart 2 / 3 / 4 hoog (6–10 / 11–12 / 13–17); 2SA 11–12; 3SA 13–17; reverse 12+, nieuwe kleur drieniveau 13+. Na 1<span class="r">♥</span>-1♠-2<span class="r">♥</span> steun je al met 2: 3<span class="r">♥</span> FP 9–11, 4<span class="r">♥</span> 12–17. Na een sprongherhaling (15–17): pas 6–7, anders manche.</p>
+<h3>Na een lagere tweede kleur (p.52) en na 2-over-1 (§6.2) <span class="new">nagekeken</span></h3>
+<p class="n">Lagere kleur: 3SA 13–15 met stop, vierde kleur, 3 in die kleur 10–12, 2SA 10–12, pas met steun 6–9. Na 2-over-1 en een minimale herhaling: 4M met doubleton 13+, 3SA met stops, 2SA, pas met doubleton 10–11.</p>
+</section>
+
+<section id="vraag">
+<h2>Vierde kleur en Checkback <small>H7</small></h2>
+<p class="n">De vierde kleur op twee- of drieniveau is altijd een vraagbod en mancheforcing, ook als de opener hem biedt. Partner past nooit. <span class="new">nagekeken</span></p>
+<table class="stack"><thead><tr><th>Prioriteit</th><th>Antwoord op de vierde kleur</th><th></th></tr></thead><tbody>
+<tr><td>1</td><td class="w">3-kaart steun voor partners kleur (2 = minimum, sprong = maximum)</td><td></td></tr>
+<tr><td>2</td><td class="w">4-kaart in de vierde kleur, 5-kaart in je tweede kleur, of eigen kleur met sprong (6+ met overwaarde)</td><td></td></tr>
+<tr><td>3</td><td class="w">SA met een stop in de vierde kleur</td><td></td></tr>
+<tr><td>4</td><td class="w">Eigen eerste kleur herhalen (zegt niets over die kleur)</td><td></td></tr>
+</tbody></table>
+<p class="n">Checkback Stayman: na 1X-1M-1SA is 2♣ de vraag (5-kaart M, 10+); na 1X-1M-2SA is 3♣ de vraag.</p>
+</section>
+
+<section id="sterk">
+<h2>2♣, zwakke twee en preëmpts <small>H9</small></h2>
+<table class="stack"><thead><tr><th>Na</th><th>Bod</th><th>Betekenis</th></tr></thead><tbody>
+<tr><td>2♣</td><td class="w">2<span class="r">♦</span></td><td class="w">Afwachtend</td></tr>
+<tr><td>2♣</td><td class="w">2SA / nieuwe kleur / sprong</td><td class="w">8+ zonder lange kleur / redelijke 5+ (8+) / uitmuntende 6+ (11+)</td></tr>
+<tr><td>2♣-2<span class="r">♦</span></td><td class="w">2SA / 3SA / 4SA</td><td class="w">23–24 / 25–27 / 28–30 (geen azen vragen)</td></tr>
+<tr><td>Zwakke twee</td><td class="w">2SA</td><td class="w">Vraagbod (15+, of FP 14–16 met steun); antwoord: 3 eigen kleur = min, nieuwe kleur = singleton max</td></tr>
+<tr><td>Zwakke twee</td><td class="w">3 / 4 in kleur</td><td class="w">Preëmptief, of 4M met FP 17–18</td></tr>
+<tr><td>3M</td><td class="w">4M / 4m</td><td class="w">FP 11–17 / advance cue 18+</td></tr>
+</tbody></table>
+</section>
+
+<section id="slem">
+<h2>Slem <small>H8</small></h2>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th></th></tr></thead><tbody>
+<tr><td>4SA met troef</td><td class="w">RKCB 3014: 5♣ = 0 of 3, 5<span class="r">♦</span> = 1 of 4, 5<span class="r">♥</span> = 2 zonder troefvrouw, 5♠ = 2 met</td><td></td></tr>
+<tr><td>4SA zonder troef</td><td class="w">Gewone azen vragen; alleen 2♣-2<span class="r">♦</span>-4SA is 28–30 punten SA</td><td></td></tr>
+<tr><td>Splinter</td><td class="w">Enkele of dubbele sprong in een nieuwe kleur, van 3<span class="r">♦</span> tot hoogstens 4<span class="r">♦</span></td><td></td></tr>
+<tr><td>Advance cue</td><td class="w">4♣/<span class="r">♦</span> met steun: 1e of 2e ronde controle en sleminteresse</td><td></td></tr>
+</tbody></table>
+</section>
+
+<section id="zij">
+<h2>Zij openen, wij bieden <small>H10–14</small></h2>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th>Punten</th></tr></thead><tbody>
+<tr><td>Volgbod 1-niv.</td><td class="w">5+ kaart</td><td>8–15</td></tr>
+<tr><td>Volgbod 2-niv.</td><td class="w">5-kaart / 6+ kaart</td><td>11–17 / 9–17</td></tr>
+<tr><td>Zwakke sprong</td><td class="w">6+ kaart</td><td>5–11</td></tr>
+<tr><td>1SA</td><td class="w">SA met stop, geen hoge 5-kaart</td><td>15–17</td></tr>
+<tr><td>Doublet</td><td class="w">Informatie: kort in hun kleur, steun voor de rest; elke hand met 18+. Alleen over een kleurbod <span class="new">nagekeken</span></td><td>12+</td></tr>
+<tr><td>2SA</td><td class="w">Unusual: 5-5 in de twee laagste ongeboden kleuren. Alleen als er twee ongeboden kleuren zijn en je nog niet gepast hebt <span class="new">nagekeken</span></td><td>minimale kwaliteit</td></tr>
+<tr><td>Cuebid 2-niv.</td><td class="w">Upper cuebid: 5-5 in de twee hoogste ongeboden kleuren; alleen als zij één kleur bieden <span class="new">nagekeken</span></td><td>minimale kwaliteit</td></tr>
+<tr><td>3SA</td><td class="w">7+ lage kleur met stop in hun kleur</td><td>16+</td></tr>
+<tr><td>Tegen 1SA</td><td class="w">2♣ Landy (beide hoge kleuren); 2 in kleur 5+; doublet straf 17+</td><td>8+</td></tr>
+</tbody></table>
+<p class="n">Uitpas (balancen): lichter doublet en volgbod vanaf 8, maar alleen als zij op één- of tweeniveau zijn blijven steken. Hebben zij na een biedgesprek 3SA of een manche bereikt, dan pas je. <span class="new">nagekeken</span></p>
+</section>
+
+<section id="wij">
+<h2>Wij openen, zij komen tussen <small>H15–18</small></h2>
+<table class="stack"><thead><tr><th>Bod</th><th>Betekenis</th><th>Punten</th></tr></thead><tbody>
+<tr><td>Doublet</td><td class="w">Negatief doublet t/m 3♠: 4+ in de ongeboden hoge kleur(en)</td><td>6+</td></tr>
+<tr><td>2SA na volgbod</td><td class="w">Truscott: steun voor de openingskleur</td><td>FP 10–12</td></tr>
+<tr><td>Doublet opener</td><td class="w">Supportdoublet: precies 3-kaart steun</td><td></td></tr>
+<tr><td>Na 1SA + doublet</td><td class="w">Natuurlijk bieden</td><td></td></tr>
+</tbody></table>
+</section>
+
+<section id="spel">
+<h2>Uitkomst en signalen <small>H24</small></h2>
+<table class="stack"><thead><tr><th>Situatie</th><th>Kaart</th><th></th></tr></thead><tbody>
+<tr><td>Doubleton</td><td class="w">Hoogste</td><td></td></tr>
+<tr><td>Serie</td><td class="w">Hoogste van de serie</td><td></td></tr>
+<tr><td>Zonder honneur</td><td class="w">Hoogste</td><td></td></tr>
+<tr><td>Met een plaatje</td><td class="w">Kleintje</td><td></td></tr>
+<tr><td>Signaal</td><td class="w">Hoog = aan en soliditeit; Lavinthal bij introef</td><td></td></tr>
+</tbody></table>
+</section>
+
+</div>
+<footer>Bron: <i>Berry5 voor Clubspelers</i> (Gerrit de Wit, 2017); de §-nummers verwijzen naar dat boek. Waar het boek geen regel geeft of de biedcomputer een situatie nog niet kent, kiest hij met een algemene regel: ongeveer een op de vijf biedingen. Die herken je op de speeltafel aan "algemene regel van de biedcomputer" in de uitleg. <a id="back" href="../speeltafel/" hidden style="color:inherit">Naar de speeltafel</a></footer>
+</main>
+
+<script>
+{
+const rows=[
+ ['1♣ / 1♦',10,21,'12–21',12],
+ ['1♥ / 1♠',10,21,'12–21 · 5+',12],
+ ['1SA',15,17,'15–17'],
+ ['2SA',20,22,'20–22'],
+ ['2♣',22,30,'22+'],
+ ['Zwakke twee',5,11,'5–11'],
+ ['Preëmpt',3,11,'zwak']];
+const lo=3,hi=30,pc=v=>(v-lo)/(hi-lo)*100;
+const red=s=>s.replace(/[♥♦]/g,m=>'<span class="r">'+m+'</span>');
+document.getElementById('ladder').innerHTML=rows.map(([n,a,b,t,full])=>{
+ const soft=full?`<div class="bar soft" style="left:${pc(a)}%;width:${pc(full)-pc(a)}%"></div>`:'';
+ const s=full||a;
+ return `<div class="lrow"><b>${red(n)}</b><div class="track">${soft}<div class="bar" style="left:${pc(s)}%;width:${pc(b)-pc(s)}%">${t}</div></div></div>`}).join('');
+document.getElementById('axis').innerHTML=[5,10,15,20,25,30].map(v=>`<span style="left:${pc(v)}%">${v}</span>`).join('');
+}
+</script>
+<script>{if(!/claude\.ai$/.test(location.hostname)&&location.protocol.startsWith('http'))document.getElementById('back').hidden=false}</script>
+</body>
+</html>
