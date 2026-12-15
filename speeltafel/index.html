@@ -611,13 +611,18 @@ function sQual(h,s){ // kwaliteitsgetal = kaarten + HP in de kleur + aangrenzend
   let adj=0;for(let k=12;k>=8;k--)if(r.includes(k)&&r.includes(k-1))adj++;
   return r.length+hp+Math.min(2,adj);
 }
-function suitPT(h,s){ // honneurslagen + lengteslagen; een kleur zonder honneurs telt niet (B5C 1.4)
+function suitPT(h,s){ // honneurslagen + lengteslagen, met de detailregels van Jack (B5C 1.4, p.13-14)
   const r=bySuit(h,s).map(rank),n=r.length,A=r.includes(12),K=r.includes(11),Q=r.includes(10),J=r.includes(9),T=r.includes(8);
-  if(!n||!(A||K||Q||J))return 0;
-  let ht=A&&K&&Q?3:A&&K&&J?2.5:A&&K?2:A&&Q&&J?2:A&&Q?1.5:A&&J&&T?1.5:A?1:K&&Q&&J?2:K&&Q?1:K&&J&&T?1:K?(n>=2?0.5:0):Q&&J&&n>=3?0.5:0;
-  return Math.min(n,ht+Math.max(0,n-3));
+  if(!n||!(A||K||Q||J))return 0; // een kleur zonder honneurs telt niet
+  let ht=A&&K&&Q&&J?4:A&&K&&Q?3:A&&K&&J?2.5:A&&K?2:A&&Q&&J?2:A&&Q?1.5:A&&J&&T?1.5:A?1:K&&Q&&J?2:K&&Q?1:K&&J&&T?1:K?(n>=2?0.5:0):Q&&J&&n>=3?0.5:Q&&T&&n>=4?0.5:0;
+  const lt=n>=8?n-3:n===7?3.5:n===6?2:n===5?1:0; // lengteslagen: 5-kaart 1, 6-kaart 2, 7-kaart 3,5, 8+ kaarten min 3
+  let x=0,hon=[A,K,Q,J,T].filter(Boolean).length;
+  if(K&&Q&&n>=5)x+=0.5;                                                     // HV in een 5+-kaart
+  if(n>=6&&[12,11,10].some(t=>r.includes(t)&&r.includes(t-1)&&r.includes(t-2)))x+=0.5; // drie aaneengesloten honneurs in een 6+-kaart
+  if(n>=7&&hon>=4)x-=0.5;                                                   // 4-5 honneurs in een 7+-kaart
+  return Math.min(n,ht+lt+x);
 }
-function PT(h){const L=lens(h);let t=0;for(let s=0;s<4;s++)t+=suitPT(h,s);if(L.filter(x=>x>=5).length>=2)t+=1;return t}
+function PT(h){const L=lens(h);let t=0;for(let s=0;s<4;s++)t+=suitPT(h,s);if(L.filter(x=>x>=5).length>=2)t+=1;return Math.floor(t)} // tweekleurenspel (5-5, 6-5 ...) +1; naar beneden afgerond
 function sideExtra(h,s){ // extra's in de zijkleuren bij preëmpts (B5C 2.4)
   let x=0;for(let t=0;t<4;t++){if(t===s)continue;const r=bySuit(h,t).map(rank);
     if(r.includes(12))x+=2;if(r.includes(11)&&r.length>=2)x+=1;if(r.includes(10)&&r.length>=3)x+=1;if(r.length<=1)x+=1}
@@ -664,11 +669,12 @@ function sa2(h,L,p){
 function strong2c(h,L,p){ // B5C 2.3
   if(sa2(h,L,p)&&!(shape(L)==='4441'))return p>=23;
   if(p>=22)return true;
-  const t=PT(h),x=[...L].sort((a,b)=>b-a),two=x[0]>=5&&x[1]>=4,M=L[0]>=5||L[1]>=5;
-  // onze speelslagentelling is iets ruimer dan die van Jack: daarom iets strengere puntengrenzen
-  if(M&&!two&&(t>=8.5&&p>=16||t>=8&&p>=19||t>=7&&p>=21))return true;
-  if(t>=9.5&&p>=16)return true;
-  return t>=10.5&&p>=10;
+  // speelslagen (B5C 2.3, p.20): 5+ hoge kleur zonder tweekleurenspel PT 8+ (PT 7 met HP 21); lage kleur of tweekleurenspel PT 9+;
+  // daarnaast minimaal circa 16 HP bij 8 speelslagen, 14 HP bij 9 en 8 HP bij 10 of meer
+  const t=PT(h),x=[...L].sort((a,b)=>b-a),two=x[0]>=5&&x[1]>=5,M=(L[0]>=5||L[1]>=5)&&!two;
+  const hpOk=t>=10?p>=8:t>=9?p>=14:p>=16;
+  if(M&&(t>=8&&hpOk||t>=7&&p>=21))return true;
+  return t>=9&&hpOk;
 }
 function fitsOpt(o,h,L,p){
   const pts=o.sup!=null?p+sPts(h,L,o.sup):p;
