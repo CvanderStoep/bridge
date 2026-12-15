@@ -112,6 +112,7 @@ h2{font:700 20px/1.2 Bitter,Georgia,serif;margin:0}
 .mode button.on{background:var(--brass);border-color:var(--brass);color:#1d1a10}
 #ctrfs{display:none}
 body.bidding .play-only{display:none}
+body.noai #q,body.noai [data-act=ask]{display:none}
 body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #logh{display:none}
 .auc{border-collapse:collapse;background:rgba(5,30,20,.6);border-radius:12px;overflow:hidden;min-width:min(100%,260px);font-variant-numeric:tabular-nums}
 .auc th{font-size:13px;color:var(--mute);font-weight:600;padding:4px 10px;width:25%}
@@ -151,7 +152,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 @media(prefers-reduced-motion:reduce){button.card{transition:none}}
 </style>
 </head>
-<body>
+<body class="noai">
 <header>
 <h1>Bridge speeltafel</h1>
 <p>Bied een spel als Zuid met de computer als partner, volgens Berry5 voor Clubspelers, en speel het daarna af als Noord-Zuid het contract krijgen. Oost en West bieden en verdedigen met de Berry5-afspraken.</p>
@@ -1685,7 +1686,7 @@ function coach(title,task,all,tier,extra){
     });
 }
 /* ---------- regelcoach (zonder AI): biedregels, telling en double dummy ---------- */
-const ruleNote='Coach zonder AI: de tips komen uit de biedregels, de telling en double-dummy-berekeningen. Vrije vragen kunnen alleen op claude.ai.';
+const ruleNote='De coach rekent alles in je browser uit: biedregels, telling, kansen en double dummy.';
 function shapeTxt(h){const L=lens(h);return DISP.map(s=>SU[s]+L[s]).join(' ')}
 function rangeTxt(k){
   const P=[];
@@ -2027,7 +2028,7 @@ function render(){
   {const bid=S.phase==='bid',tb=document.querySelector('button[data-act=tip]'),rb=document.querySelector('.ask button[data-act=review]');
    if(tb)tb.textContent=bid?'Tip voor dit bod':'Tip voor deze kaart';
    if(rb)rb.textContent=bid?'Bespreek bieding':'Nabespreking';
-   $('q').placeholder=!sample?'Vrije vragen alleen op claude.ai':bid?'Vraag iets over de bieding…':'Vraag iets over het afspel…';
+   $('q').placeholder=bid?'Vraag iets over de bieding…':'Vraag iets over het afspel…';
    $('coachMsg').textContent=!sample?ruleNote:bid?'Biedcoach: ziet alleen jouw hand en de bieding.':'Speelcoach: ziet alleen wat jij als leider ziet, tot de nabespreking.'}
   document.querySelectorAll('[data-act=mode]').forEach(b=>{const on=b.dataset.m===(prefs.mode||'bid');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   if(S.phase==='bid'){renderBid();return}
@@ -2156,7 +2157,6 @@ document.addEventListener('click',e=>{
   else if(a==='load'){const n=parseInt($('seed').value,10);if(n>0)newGame(n)}
   else if(a==='nz'){try{const seen=new Set(),n=parseHand($('nIn').value,'Noord',seen),z=parseHand($('zIn').value,'Zuid',seen);newGame(null,fillRandom([n,[],z,[]],seen));$('pbnmsg').textContent='Spel geladen; Oost en West zijn willekeurig verdeeld. Opnieuw spelen houdt dezelfde verdeling.'}catch(err){$('pbnmsg').textContent=err.message}}
   else if(a==='pbn'){try{const h=parsePBN($('pbn').value);$('pbnmsg').textContent='Spel geladen.';newGame(null,h)}catch(err){$('pbnmsg').textContent=err.message}}
-  else if(!sample&&a==='ask')feedItem('Vraag',ruleNote);
   else if(!sample&&a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4;const it=me?feedItem('Tip','Kansen per kaart berekenen…'):null;(me?runSim():Promise.resolve(null)).then(r=>{if(it)it.li.remove();rulePlayTip(r)})}
   else if(!sample&&a==='review')rulePlayReview();
   else if(a==='ask'){const q=$('q').value.trim();if(q){coach('Jouw vraag: '+q,`Beantwoord deze vraag van de speler: "${q}". Hoogstens 120 woorden.`,S.done,'default');$('q').value=''}}
@@ -2174,7 +2174,7 @@ $('q').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector(
 Promise.resolve(window.claude?.use?.('sample')).catch(()=>null).then(s=>{
   sample=s||null;
   $('coachMsg').textContent=!sample?ruleNote:S&&S.phase==='bid'?'Biedcoach: ziet alleen jouw hand en de bieding.':'Speelcoach: ziet alleen wat jij als leider ziet, tot de nabespreking.';
-  document.querySelectorAll('[data-act=ask]').forEach(b=>b.disabled=!sample);$('q').disabled=!sample;if(!sample)$('q').placeholder='Vrije vragen alleen op claude.ai';
+  document.body.classList.toggle('noai',!sample);
 });
 $('seed').addEventListener('keydown',e=>{if(e.key==='Enter'){const n=parseInt($('seed').value,10);if(n>0)newGame(n)}});
 
