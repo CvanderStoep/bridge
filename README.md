@@ -16,7 +16,7 @@ Een interactieve bridgetafel in de browser. Je biedt als Zuid met de computer al
 - **Double-dummy-tabel** na het spelen: wat zat erin voor Noord-Zuid.
 - **Systeemkaart** met alle afspraken die de biedcomputer speelt.
 
-De coach (tips, bespreking van de bieding, nabespreking) gebruikt Claude en werkt alleen in de versie op claude.ai, niet op deze GitHub-pagina.
+De coach werkt overal. Op claude.ai gebruikt hij Claude (ook voor vrije vragen). Op deze GitHub-pagina of lokaal werkt hij zonder AI: de tips en besprekingen komen dan uit de biedregels, de telling van slagen en verliezers, de kansensimulatie en een double-dummy-controle van elke gespeelde kaart. Vrije vragen kunnen alleen op claude.ai.
 
 ## Opbouw
 
