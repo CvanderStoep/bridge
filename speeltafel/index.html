@@ -906,6 +906,14 @@ function options(st,seat){
   // 6. tweede bod van de opener (B5C H3.2, H5, H9)
   if(st.opener===seat&&mine.length===1&&his.length===1&&st.lastBy===pa&&quiet){
     const ob=st.openBid,os=bS(ob),r=his[0].c,rs=bS(r),rl=bL(r);
+    if(bL(ob)===2&&os<3&&r===BID(2,4)){ // antwoord op het 2SA-vraagbod na een zwakke twee (B5C 9.3, p.95)
+      const dm=os===2,fp=(h,L,p)=>dm?p:p+sPts(h,L,os),lim=dm?9:11,kr=dm?'9+ punten':'11+ fitpunten',O9=[];
+      const shortest=(L)=>[3,2,1,0].find(y=>y!==os&&L[y]<=1);
+      for(const x of [3,2,1,0])if(x!==os)O9.push({c:BID(3,x),test:(h,L,p)=>fp(h,L,p)>=lim&&shortest(L)===x,d:`maximum (${kr}) met singleton of renonce ${SU[x]}`,force:1});
+      O9.push({c:BID(3,4),test:(h,L,p)=>fp(h,L,p)>=lim,d:`maximum (${kr}), geen singleton of renonce`});
+      O9.push({c:BID(3,os),d:`minimum (${dm?'minder dan 9 punten':'minder dan 11 fitpunten'}), geen extra informatie`});
+      return O9;
+    }
     if(bL(ob)===1&&os<4&&rs<4&&rs!==os&&rl===(BID(1,rs)>ob?1:2)+1){ // herbieding na een sprongantwoord in een nieuwe kleur (B5C 5.6, p.48-49)
       const unb=[0,1,2,3].filter(x=>x!==os&&x!==rs),O6=[],fitN=rs<2?2:3;
       const stp=x=>h=>stopper(h,x),allStops=h=>unb.every(x=>stopper(h,x));
@@ -1117,6 +1125,24 @@ function options(st,seat){
     }
   }
 
+  // 7i. vrager na zwakke twee - 2SA - antwoord (B5C 9.3, p.95)
+  if(st.opener===pa&&quiet&&mine.length===1&&his.length===2&&st.lastBy===pa&&bL(st.openBid)===2&&bS(st.openBid)<3&&mine[0].c===BID(2,4)&&bL(his[1].c)===3){
+    const m=bS(st.openBid),a=his[1].c,as=bS(a),M=m<2,O7=[],oth=[0,1,2,3].filter(x=>x!==m);
+    if(as===m){ // minimum
+      if(M)O7.push({c:BID(4,m),min:19,sup:m,len:ln(m,2),d:`manche ondanks het minimum: ${SU[m]}-steun, 19+ fitpunten`});
+      O7.push({c:BID(3,4),min:18,test:h=>oth.every(x=>stopper(h,x)),d:'3SA: 18+ punten en stops in de andere kleuren'});
+      if(!M)O7.push({c:BID(5,2),min:19,len:ln(2,2),d:'manche in ♦'});
+      O7.push({c:PASS,d:'partner heeft een minimum: geen manche'});
+    }else if(a===BID(3,4)){ // maximum zonder korte kleur
+      if(M)O7.push({c:BID(4,m),len:ln(m,2),d:`manche in ${SU[m]}: steun en partner heeft een maximum`});
+      O7.push({c:PASS,d:'3SA is het eindbod'});
+    }else{ // maximum met een korte kleur: rondeforcing
+      if(M)O7.push({c:BID(4,m),len:ln(m,2),d:`manche in ${SU[m]}: steun en partner heeft een maximum`});
+      O7.push({c:BID(3,4),test:h=>stopper(h,as),d:`3SA: stop in ${SU[as]}`});
+      O7.push(M?{c:BID(4,m),d:`manche in ${SU[m]}`}:{c:BID(5,2),d:'manche in ♦'});
+    }
+    return O7;
+  }
   // 7c. derde bod van de partner na 1-in-een-kleur, 1-over-1, herbieding: Checkback Stayman en vierde kleur (B5C 6, 7)
   if(st.opener===pa&&bL(st.openBid)===1&&bS(st.openBid)<4&&mine.length===1&&his.length===2&&st.lastBy===pa&&quiet){
     const o=bS(st.openBid),my=mine[0].c,t=bS(my),a=his[1].c,as=bS(a);
