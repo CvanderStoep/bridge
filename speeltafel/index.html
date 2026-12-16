@@ -1043,7 +1043,10 @@ function options(st,seat){
       if(k===1&&r>=BID(3,3)&&r<=BID(3,0)){const s=bS(r);
         if(s>=2&&st.calls.some(x=>x.seat===pa&&x.c===PASS&&st.calls.indexOf(x)<st.calls.findIndex(y=>y.c>=0))) // partner voorgepast: invitatie
           return [{c:BID(3,4),test:h=>bySuit(h,s).length>=2&&bySuit(h,s).some(c=>rank(c)>=10),d:`aanvaardt: steun met een honneur in ${SU[s]}, de kleur loopt`},{c:PASS,d:'wijst af: speelt 3'+SU[s]}];
-        if(s>=2)return [{c:BID(4,s),min:17,sup:s,len:ln(s,3),d:'maximum, steun'},{c:BID(3,4),d:'minimum: wijst af'}];
+        if(s>=2){ // B5C 3.2: maximum = 4 in partners kleur; minimum met een uitmuntende 4-kaart = 3 in die kleur; anders 3SA
+          const top=(h,x)=>bySuit(h,x).filter(c=>rank(c)>=9).length>=3; // minstens drie van A-H-V-B
+          const ex=[0,1,s===3?2:-1].filter(x=>x>=0&&BID(3,x)>r).map(x=>({c:BID(3,x),max:16,len:ln(x,4),test:(h,L)=>L[x]>=4&&top(h,x),d:`minimum, uitmuntende 4-kaart ${SU[x]}`}));
+          return [{c:BID(4,s),min:17,d:'maximum (17): steunt de kleur'},...ex,{c:BID(3,4),d:'minimum: wijst af'}];}
         const cue=[3,2,1,0].filter(x=>x!==s).map(x=>({c:BID(4,x),min:16,test:h=>ctrl(h,x),d:`controlebod, maximum`}));
         return [...cue.filter(o=>o.c<BID(4,s)),{c:BID(4,s),d:'minimum: speelt de manche'}];
       }
@@ -1200,6 +1203,16 @@ function options(st,seat){
         {c:BID(2,4),max:8,d:`invitatie: precies 5 ${SU[M]}, 8 punten`},
         {c:BID(3,4),max:16,d:`manche: precies 5 ${SU[M]}, opener kiest`}];
       return [{c:PASS,max:3,d:'zwak'},{c:BID(4,4),min:10,test:(h,L,p)=>L[M]>=6||p>=11,d:'azen vragen'},{c:BID(4,M),min:4,max:9,len:ln(M,6),d:`manche: 6+ ${SU[M]}`},{c:BID(3,4),min:4,max:10,d:`manche: 5 ${SU[M]}, opener kiest`}];
+    }
+    if(k===1&&(my===BID(3,3)||my===BID(3,2))&&mine[0].e&&mine[0].e.force){ // na 1SA-3m(slempoging)-antwoord (B5C 3.2)
+      const m=bS(my);
+      if(a===BID(4,m))return [{c:BID(4,4),min:15,d:`RKCB met ${SU[m]} als troef: opener heeft het maximum`},{c:BID(5,m),d:`manche in ${SU[m]}`}];
+      if(a===BID(3,4))return [{c:BID(4,4),min:18,d:`RKCB met ${SU[m]} als troef: 18+ punten`},{c:PASS,d:'opener heeft een minimum: 3SA'}];
+      if(a>=BID(3,2)&&a<=BID(3,0)){const X=bS(a);return [
+        {c:BID(6,X),min:18,len:ln(X,4),d:`klein slem: 4-kaart ${SU[X]}, 18+ punten`},
+        {c:BID(4,X),len:ln(X,4),d:`manche: 4-kaart ${SU[X]}`},
+        {c:BID(6,4),min:18,d:'klein slem, geen fit'},
+        {c:BID(3,4),d:`geen fit in ${SU[X]}: 3SA`}]}
     }
     if(k===1&&my===BID(2,0)&&a===BID(3,3))return [{c:BID(3,2),len:ln(2,6),d:'speelt 3♦'},{c:PASS,len:ln(3,6),d:'speelt 3♣'}];
   }
