@@ -679,7 +679,7 @@ function pickSuit(L,cands){
 // 1SA ook met 5♣-4♦/5♣-4♥/5♦-4♥-2-2 en precies 15, en met 6m-3-2-2 met een matige zeskaart
 // 2SA ook met 5-4-2-2 (de 5-4 niet in ♥/♠), 4-4-4-1 met 22 (of 20-21 met kale A/H) en 6m-3-2-2 met 20-21
 const shape=L=>[...L].sort((a,b)=>b-a).join('');
-const weakSix=(h,s)=>h.filter(c=>suit(c)===s&&rank(c)>=10).length<2;
+const weakSix=(h,s)=>sQual(h,s)<10; // niet voldoende kwaliteit (B5C 1.5)
 function sa1(h,L,p){
   if(isBal(L))return true;
   const sh=shape(L);
