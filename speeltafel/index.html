@@ -775,7 +775,11 @@ function options(st,seat){
     O.push({c:BID(2,4),min:20,max:22,test:(h,L,p)=>sa2(h,L,p),d:'20-22 punten, SA-verdeling'});
     O.push({c:BID(1,4),min:15,max:17,test:(h,L,p)=>sa1(h,L,p),d:'15-17 punten, SA-verdeling'});
     if(fourth){ // preëmptief in de uitpas (B5C 2.4)
-      for(const s of [0,1,2])O.push({c:BID(2,s),min:10,max:12,test:(h,L)=>(L[s]===6||L[s]===7)&&[0,1].every(t=>t===s||L[t]<4)&&sQual(h,s)>=10,d:`uitpas: 6/7-kaart ${SU[s]}, 10-12 punten`});
+      // 3-niveau: goede 7-kaart, 4-7 speelslagen; 3m zonder hoge 4-kaart, 3M zonder 5-kaart in de andere hoge kleur
+      for(const s of [0,1,2,3])O.push({c:BID(3,s),max:14,len:ln(s,7),test:(h,L)=>L[s]===7&&sQual(h,s)>=15&&PT(h)>=5&&PT(h)<=7&&[0,1].every(t=>t===s||L[t]<(s<2?5:4)),d:`uitpas: goede 7-kaart ${SU[s]}, 4-7 speelslagen`});
+      // 2-niveau: 6/7-kaart, geen hoge 4-kaart ernaast, ca. 10-12 HP en 3-5 speelslagen
+      for(const s of [0,1,2])O.push({c:BID(2,s),min:9,max:12,len:ln(s,6),test:(h,L)=>(L[s]===6||L[s]===7)&&[0,1].every(t=>t===s||L[t]<4)&&PT(h)>=3&&PT(h)<=5,d:`uitpas: 6/7-kaart ${SU[s]}, ca. 10-12 punten, 3-5 speelslagen`});
+      for(const s of [0,1,2,3])O.push({c:BID(3,s),max:14,len:ln(s,7),test:(h,L)=>L[s]===7&&sQual(h,s)>=15&&PT(h)===4&&[0,1].every(t=>t===s||L[t]<(s<2?5:4)),d:`uitpas: goede 7-kaart ${SU[s]}, 4-7 speelslagen`});
     }
     // kwaliteit voor preëmpts: derde positie iets lager, kwetsbaarheid (wij wel, zij niet: hoger; wij niet, zij wel: lager) (B5C 2.4)
     const vadj=S&&S.vul?(side(seat)===0?-1:1):0;
