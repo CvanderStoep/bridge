@@ -75,7 +75,7 @@ footer{max-width:1240px;margin:36px auto 0;padding-top:16px;border-top:1px solid
 <tr><td>1SA</td><td class="w">SA-verdeling; ook 5♣4♦, 5♣4♥ of 5♦4♥ met precies 15, en een 6-kaart ♣/♦ met 6-3-2-2 die niet voldoende is (kwaliteitsgetal onder 10) <span class="new">nagekeken</span></td><td>15–17</td></tr>
 <tr><td>2SA</td><td class="w">SA-verdeling; ook 5-4-2-2 zonder beide hoge kleuren, 4-4-4-1 met een singleton A of H (20–21) of precies 22, 6-kaart ♣/♦ 6-3-2-2 (20–21) <span class="new">nagekeken</span></td><td>20–22</td></tr>
 <tr><td>2♣</td><td class="w">Sterkste opening, vrijwel mancheforcing. Ook op speelslagen: 5+ hoge kleur PT 8+ (PT 7 met 21 HP); lage kleur of tweekleurenspel (5-5 of langer) PT 9+. Daarbij HP 16+ bij PT 8, 14+ bij PT 9, 8+ bij PT 10+. Speelslagen: honneurslagen + lengteslagen (5-kaart 1, 6-kaart 2, 7-kaart 3½), tweekleurenspel +1 <span class="new">nagekeken</span></td><td>22+ (SA 23+)</td></tr>
-<tr><td>2<span class="r">♦</span> / 2<span class="r">♥</span> / 2♠</td><td class="w">Zwakke twee: 6-kaart (soms 7) van minimale kwaliteit</td><td>5–11</td></tr>
+<tr><td>2<span class="r">♦</span> / 2<span class="r">♥</span> / 2♠</td><td class="w">Zwakke twee: 6-kaart van minimale kwaliteit (kwaliteitsgetal + extra's 12+), of een 7-kaart die net te zwak is voor het drieniveau (11+); geen puntenminimum <span class="new">nagekeken</span></td><td>tot 11</td></tr>
 <tr><td>3 en hoger</td><td class="w">Preëmptief: 7-kaart op drieniveau, 8-kaart op vierniveau</td><td>zwak</td></tr>
 </tbody></table>
 <h3>Wanneer open je?</h3>
@@ -235,7 +235,7 @@ const rows=[
  ['1SA',15,17,'15–17'],
  ['2SA',20,22,'20–22'],
  ['2♣',22,30,'22+'],
- ['Zwakke twee',5,11,'5–11'],
+ ['Zwakke twee',3,11,'tot 11'],
  ['Preëmpt',3,11,'zwak']];
 const lo=3,hi=30,pc=v=>(v-lo)/(hi-lo)*100;
 const red=s=>s.replace(/[♥♦]/g,m=>'<span class="r">'+m+'</span>');

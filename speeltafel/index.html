@@ -775,7 +775,7 @@ function options(st,seat){
       for(const s of [0,1])O.push({c:BID(4,s),max:15,len:ln(s,7),test:(h,L,p)=>!strong2c(h,L,p)&&(L[s]>=8&&q(h,s)>=15||L[s]===7&&sQual(h,s)>=17),d:`preëmptief: 8-kaart ${SU[s]} (of dichte 7-kaart), hoogstens 15 punten`});
       for(const s of [2,3])O.push({c:BID(4,s),max:11,len:ln(s,8),test:(h,L,p)=>!canOpen(p,L,pos,h)&&q(h,s)>=15,d:`preëmptief: 8+ ${SU[s]}`});
       for(const s of [0,1,2,3])O.push({c:BID(3,s),max:11,len:ln(s,s===3?6:7),test:(h,L,p)=>!canOpen(p,L,pos,h)&&(L[s]>=7?q(h,s)>=14:sQual(h,s)>=15)&&noSideM(L,s,third?4:3),d:`preëmptief: 7-kaart ${SU[s]}, zwak`});
-      for(const s of [0,1,2])O.push({c:BID(2,s),min:5,max:11,test:(h,L,p)=>!canOpen(p,L,pos,h)&&(L[s]===6||L[s]===7)&&q(h,s)>=12&&noSideM(L,s,third?4:3)&&[2,3].every(t=>t===s||L[t]<=(third?5:4)),len:ln(s,6),d:`zwakke twee: 6-kaart ${SU[s]}, zwak, minimale kwaliteit`});
+      for(const s of [0,1,2])O.push({c:BID(2,s),max:11,test:(h,L,p)=>!canOpen(p,L,pos,h)&&(L[s]===6||L[s]===7)&&q(h,s)>=(L[s]===7?11:12)&&noSideM(L,s,third?4:3)&&[2,3].every(t=>t===s||L[t]<=(third?5:4)),len:ln(s,6),d:`zwakke twee: 6-kaart ${SU[s]}, zwak, minimale kwaliteit`});
     }
     O.push({c:PASS,kmax:fourth?14:11,d:'geen opening'});
     return O;
