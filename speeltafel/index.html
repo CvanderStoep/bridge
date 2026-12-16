@@ -1141,6 +1141,8 @@ function options(st,seat){
   if(st.opener===seat&&st.openBid===BID(1,4)&&mine.length===2&&his.length===2&&st.lastBy===pa&&quiet&&his[0].c===BID(2,3)){
     const a=mine[1].c,b=his[1].c;
     if(a===BID(2,2)&&b===BID(2,1))return [{c:BID(2,0),test:(h,L)=>L[1]<3,d:'geen 3 ♥: speelt 2♠'},{c:PASS,d:'speelt 2♥'}];
+    if((a===BID(3,1)||a===BID(3,0))&&(b===BID(4,3)||b===BID(4,2))){const N=bS(a); // na de advance cue (B5C 3.3, 8.5)
+      return [...[2,1,0].filter(x=>x!==N&&BID(4,x)>b&&BID(4,x)<BID(4,N)).map(x=>({c:BID(4,x),test:h=>ctrl(h,x),d:`controlebod in ${SU[x]}`,force:1})),{c:BID(4,N),d:`geen (andere) controle onder 4${SU[N]}`}];}
     if(a===BID(2,1)&&(b===BID(2,4)||b===BID(3,4)))return [{c:BID(b===BID(2,4)?3:4,0),len:ln(0,4),test:(h,L,p)=>b===BID(3,4)||p<=15,d:'ook 4 ♠: speelt in schoppen'},...(b===BID(2,4)?[{c:BID(4,0),min:16,len:ln(0,4),d:'ook 4 ♠, maximum'},{c:BID(3,4),min:16,d:'maximum'},{c:PASS,d:'minimum'}]:[{c:PASS,d:'speelt 3SA'}])];
   }
   // 6c. opener na transfer en een SA-bod van partner (B5C 3.4)
@@ -1177,7 +1179,7 @@ function options(st,seat){
           {c:BID(2,4),test:(h,L,p)=>pp(p,L)<=9,d:`invitatie: 8-9 punten, geen fit${M===1?' (dus 4 ♠)':''}`},
           {c:BID(3,4),max:16,d:`manche: 10-16 punten, geen fit${M===1?' (dus 4 ♠)':''}`},
           {c:PASS,d:'zwak (garbage Stayman)'}];
-        if(a===BID(3,1)||a===BID(3,0)){const N=bS(a);return [{c:BID(4,N),min:8,len:ln(N,3),d:'manche: steun'},{c:BID(3,4),min:8,d:'manche, geen fit'},{c:PASS,d:'zwak'}]}
+        if(a===BID(3,1)||a===BID(3,0)){const N=bS(a);return [...[3,2].map(x=>({c:BID(4,x),min:15,sup:N,len:ln(N,3),test:h=>ctrl(h,x)&&(x===3||!ctrl(h,3)),d:`advance cue: steun voor ${SU[N]}, 15+ fitpunten, controle in ${SU[x]}, slempoging`,force:1})),{c:BID(4,N),min:8,len:ln(N,3),d:'manche: steun'},{c:BID(3,4),min:8,d:'manche, geen fit'},{c:PASS,d:'zwak'}]}
       }
       return [...(M>=0?[ // B5C 9.1.3: fit gevonden
           {c:BID(4,4),min:12,sup:M,len:ln(M,4),d:`RKCB met ${SU[M]} als troef: 12+ fitpunten`},
@@ -1215,6 +1217,12 @@ function options(st,seat){
         {c:BID(3,4),d:`geen fit in ${SU[X]}: 3SA`}]}
     }
     if(k===1&&my===BID(2,0)&&a===BID(3,3))return [{c:BID(3,2),len:ln(2,6),d:'speelt 3♦'},{c:PASS,len:ln(3,6),d:'speelt 3♣'}];
+  }
+
+  // 7a. antwoorder na 1SA-2♣-3M-4m(advance cue)-antwoord
+  if(st.opener===pa&&st.openBid===BID(1,4)&&mine.length===2&&mine[0].c===BID(2,3)&&(mine[1].c===BID(4,3)||mine[1].c===BID(4,2))&&his.length===3&&st.lastBy===pa&&quiet){
+    const N=bS(his[1].c),r=his[2].c;
+    return [{c:BID(4,4),min:r===BID(4,N)?17:15,sup:N,d:`RKCB met ${SU[N]} als troef`},...(r!==BID(4,N)?[{c:BID(4,N),d:'geen slem: speelt de manche'}]:[]),{c:PASS,d:'geen slem: speelt de manche'}];
   }
 
   // 7b. partner van de 2♣-opener na 2♣-2♦-kleur (B5C 9.2.3)
