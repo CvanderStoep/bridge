@@ -869,12 +869,15 @@ function options(st,seat){
         if(L[0]===4&&L[1]===4&&(p<=4||(L[2]===5&&p<=7)))return true;
         if(L[0]>=3&&L[1]>=3&&L[0]<=4&&L[1]<=4&&L[2]>=4&&L[3]<=2&&p<=3)return true;
         return false};
+      const vp=st.calls.some(x=>x.seat===seat&&x.c===PASS)&&(st.calls.find(x=>x.c>=0)||{}).seat===pa; // voorgepast en partner opende echt met 1SA (geen volgbod)
       return [
-        ...[0,1,2,3].map(s=>({c:BID(3,s),min:13,len:ln(s,6),test:(h,L)=>PT(h)>=6&&L[s]===Math.max(...L),d:`slempoging: goede 6+ ${SU[s]}, 13+ punten`,force:1})),
+        ...(vp?[]:[0,1,2,3].map(s=>({c:BID(3,s),min:13,len:ln(s,6),test:(h,L)=>PT(h)>=6&&L[s]===Math.max(...L),d:`slempoging: goede 6+ ${SU[s]}, 13+ punten`,force:1}))),
         {c:BID(2,2),test:xfer(1),len:ln(1,5),d:'Jacoby-transfer: 5+ ♥',force:1},
         {c:BID(2,1),test:xfer(0),len:ln(0,5),d:'Jacoby-transfer: 5+ ♠',force:1},
         {c:BID(2,3),test:stay,d:'Stayman: vraagt naar een hoge 4-kaart (meestal 8+ punten)',force:1},
         {c:BID(2,0),max:7,test:(h,L)=>L[2]>=6||L[3]>=6,d:'zwak met een 6+-kaart lage kleur; opener biedt 3♣'},
+        // voorgepast: 3♣/♦ = 6+-kaart, 8-10 HP, invitatie (B5C 3.1 voetnoot c)
+        ...(vp?[3,2].map(s=>({c:BID(3,s),min:8,max:10,len:ln(s,6),test:(h,L)=>L[s]>=6&&L[s]>=L[5-s],d:`voorgepast: 6+ ${SU[s]}, 8-10 punten, invitatie`})):[]),
         {c:BID(4,4),min:17,test:(h,L)=>L[0]<4&&L[1]<4,d:'azen vragen voor SA: 17+ punten'},
         {c:BID(2,4),test:(h,L,p)=>pp(p,L)===9,min:8,max:9,d:'invitatie: 9 punten (8 met een lange lage kleur)'},
         {c:BID(3,4),test:(h,L,p)=>pp(p,L)>=10,min:9,max:16,d:'manche: 10-16 punten'},
@@ -1038,6 +1041,8 @@ function options(st,seat){
       if(k===1&&r===BID(2,0))return [{c:BID(3,3),d:'verplicht; partner past of corrigeert naar 3♦'}];
       if(k===1&&r===BID(2,4))return [{c:BID(3,4),min:16,d:'maximum: aanvaardt de invitatie'},{c:PASS,kmax:15,d:'minimum'}];
       if(k===1&&r>=BID(3,3)&&r<=BID(3,0)){const s=bS(r);
+        if(s>=2&&st.calls.some(x=>x.seat===pa&&x.c===PASS&&st.calls.indexOf(x)<st.calls.findIndex(y=>y.c>=0))) // partner voorgepast: invitatie
+          return [{c:BID(3,4),test:h=>bySuit(h,s).length>=2&&bySuit(h,s).some(c=>rank(c)>=10),d:`aanvaardt: steun met een honneur in ${SU[s]}, de kleur loopt`},{c:PASS,d:'wijst af: speelt 3'+SU[s]}];
         if(s>=2)return [{c:BID(4,s),min:17,sup:s,len:ln(s,3),d:'maximum, steun'},{c:BID(3,4),d:'minimum: wijst af'}];
         const cue=[3,2,1,0].filter(x=>x!==s).map(x=>({c:BID(4,x),min:16,test:h=>ctrl(h,x),d:`controlebod, maximum`}));
         return [...cue.filter(o=>o.c<BID(4,s)),{c:BID(4,s),d:'minimum: speelt de manche'}];
