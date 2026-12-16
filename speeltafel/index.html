@@ -696,7 +696,7 @@ function sa2(h,L,p){
   return false;
 }
 function strong2c(h,L,p){ // B5C 2.3
-  if(sa2(h,L,p)&&!(shape(L)==='4441'))return p>=23;
+  if(sa2(h,L,p))return p>=23; // ook 4-4-4-1 met precies 22: 2SA (B5C 2.2)
   if(p>=22)return true;
   // speelslagen (B5C 2.3, p.20): 5+ hoge kleur zonder tweekleurenspel PT 8+ (PT 7 met HP 21); lage kleur of tweekleurenspel PT 9+;
   // daarnaast minimaal circa 16 HP bij 8 speelslagen, 14 HP bij 9 en 8 HP bij 10 of meer
