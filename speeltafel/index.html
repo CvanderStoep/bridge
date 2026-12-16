@@ -791,7 +791,7 @@ function options(st,seat){
   const ml=lastNP(st,seat);
   if(ml&&ml.c===BID(4,4)&&pl&&pl.c>=BID(5,3)&&pl.c<=BID(5,0)&&st.lastBy===pa){
     const t=agreed(st,seat);
-    const tot=h=>hcp(h)+(st.K[pa].min+st.K[pa].max)/2;
+    const tot=h=>hcp(h)+(st.K[pa].min+Math.min(st.K[pa].max,st.K[pa].min+7))/2;
     if(t<0){
       const ans=pl.c===BID(5,3)?0:pl.c===BID(5,2)?1:2;
       const ac=h=>{const m=aces(h);let k=m+ans;if(ans<2&&k+3<=4&&st.K[pa].min>=12)k+=3;return Math.min(4,k)};
@@ -813,6 +813,22 @@ function options(st,seat){
   if(st.opener===pa&&mine.length===0&&his.length===1){
     const ob=st.openBid,os=bS(ob),olv=bL(ob),inter=st.last!==ob;
     const pp=(p,L)=>p+(L[2]>=5||L[3]>=5?1:0);
+    if(ob===BID(2,3)&&inter){ // B5C 18.4: tussenbod op onze sterke 2♣ (een doublet verandert st.last niet en wordt genegeerd)
+      const ov=st.calls.filter(x=>opp(x)&&x.c>=0).pop(),t=ov?bS(ov.c):4;
+      if(ov&&t<4){
+        const um=[0,1].filter(x=>x!==t),mj=L=>um.length===2?Math.max(L[0],L[1])>=4&&Math.min(L[0],L[1])>=3:L[um[0]]>=4;
+        const mlen=um.length===1?ln(um[0],4):null,cue=BID(cheapest(st,t),t),O5=[];
+        const ns=[0,1,2,3].filter(x=>x!==t&&cheapest(st,x)<=3);
+        const nsOpt=x=>({c:BID(cheapest(st,x),x),min:8,len:ln(x,5),test:(h,L)=>pickSuit(L,ns.filter(y=>L[y]>=5))===x,d:`5+ ${SU[x]}, 8+ punten, mancheforcing`,force:1});
+        for(const x of ns)if(x<2)O5.push(nsOpt(x));
+        if(cheapest(st,t)<=3)O5.push({c:cue,min:13,len:mlen,test:(h,L)=>mj(L),d:`cuebid: 4-kaart ${um.map(x=>SU[x]).join('/')}, 13+ punten, mancheforcing`,force:1});
+        O5.push({c:DBL,min:8,max:12,len:mlen,test:(h,L)=>mj(L),d:`negatief doublet: 4-kaart ${um.map(x=>SU[x]).join('/')}, 8-12 punten, mancheforcing`,force:1});
+        for(const x of ns)if(x>=2)O5.push(nsOpt(x));
+        if(cheapest(st,4)===2)O5.push({c:BID(2,4),min:8,max:11,test:h=>stopper(h,t),d:`stop in ${SU[t]}, 8-11 punten, mancheforcing`,force:1});
+        O5.push({c:PASS,d:'geen geschikt ander bod; de 2♣-opener biedt nog'});
+        return O5;
+      }
+    }
     if(ob===BID(1,4)&&!inter){
       const xfer=M=>(h,L,p)=>{const o=1-M;if(L[M]<5)return false;
         if(L[o]>L[M]||(L[o]===L[M]&&M===1))return false;
@@ -928,6 +944,23 @@ function options(st,seat){
     }
   }
 
+  // 6i. 2♣-opener na een tussenbod (B5C 18.4): 2♣-(volgbod)-pas-(pas) en 2♣-(pas)-2♦-(volgbod)
+  if(st.opener===seat&&st.openBid===BID(2,3)&&mine.length===1&&st.last>=0&&opp({seat:st.lastBy})&&oppSuits.size){
+    const t=bS(oppBids.filter(x=>bS(x.c)<4).pop().c),i2=st.calls.findIndex(x=>x.seat===pa&&x.c>=0),iv=st.calls.findIndex(x=>opp(x)&&x.c>=0);
+    const caseP=his.length===0,caseW=his.length===1&&his[0].c===BID(2,2)&&iv>i2;
+    if(caseP||caseW){ // het boek geeft het schema voor één volgbod; bij een verhoging of tweede kleur geldt hetzelfde, met stops in al hun kleuren
+      const os=[...oppSuits],stops=h=>os.every(x=>stopper(h,x)),sx=os.map(x=>SU[x]).join('/');
+      const ns=[0,1,2,3].filter(x=>!oppSuits.has(x)&&cheapest(st,x)<=4),O6=[];
+      if(cheapest(st,4)===2)O6.push({c:BID(2,4),min:23,max:24,bal:1,test:stops,d:`SA-verdeling met stop in ${sx}, 23-24 punten`});
+      if(cheapest(st,4)<=3)O6.push({c:BID(3,4),min:25,max:27,bal:1,test:stops,d:`SA-verdeling met stop in ${sx}, 25-27 punten`});
+      for(const x of ns)O6.push({c:BID(cheapest(st,x),x),len:ln(x,5),test:(h,L)=>pickSuit(L,ns.filter(y=>L[y]>=5))===x,d:`5+ ${SU[x]}, langste kleur, rondeforcing`,force:1});
+      if(cheapest(st,4)<=3)O6.push({c:BID(3,4),test:(h,L)=>stops(h)&&(L[2]>=6&&sQual(h,2)>=13||L[3]>=6&&sQual(h,3)>=13),d:`slagenbron in een lage kleur, stop in ${sx}`});
+      if(caseP)O6.push({c:DBL,test:(h,L)=>L[t]<=1||isBal(L)&&!stopper(h,t),d:`informatief: kort in ${SU[t]}, of SA-verdeling zonder stop`});
+      else O6.push({c:DBL,len:ln(t,3),test:h=>bySuit(h,t).some(c=>rank(c)>=9),d:`strafdoublet: 3+ ${SU[t]} met kracht`});
+      O6.push({c:PASS,d:caseP?`lengte en kracht in ${SU[t]}`:'geen geschikt ander bod'});
+      return O6;
+    }
+  }
   // 6. tweede bod van de opener (B5C H3.2, H5, H9)
   if(st.opener===seat&&mine.length===1&&his.length===1&&st.lastBy===pa&&quiet){
     const ob=st.openBid,os=bS(ob),r=his[0].c,rs=bS(r),rl=bL(r);
@@ -1512,6 +1545,8 @@ function place(st,seat,h){
   for(const x of [0,1])if(P.len[x]&&L[x]+P.len[x]>=8&&L[x]+P.len[x]>fit){s=x;fit=L[x]+P.len[x]}
   if(s<0)for(const x of [2,3])if(P.len[x]&&L[x]+P.len[x]>=8&&L[x]+P.len[x]>fit){s=x;fit=L[x]+P.len[x]}
   let tot=p+pm+(s>=0?sPts(h,L,s):0);
+  // na onze 2♣-opening en een positief antwoord (alles behalve 2♦-afwachtbod en pas) is het mancheforcing (B5C 9.2.3, 18.4)
+  if(st.openBid===BID(2,3)&&side(st.opener)===side(seat)){const r=st.opener===seat?pa:seat,f=nonPass(st,r)[0];if(f&&f.c!==BID(2,2))tot=Math.max(tot,25)}
   if(s>=2&&tot<29&&tot>=25&&Math.min(...L)>=2)s=4;
   if(s<0){
     const own=[0,1,2,3].filter(x=>L[x]>=6).sort((a,b)=>L[b]-L[a]||a-b)[0];
@@ -1553,9 +1588,11 @@ function explainPlace(st,seat,c){
   const e={c,d:'natuurlijk bod'};
   if(s<4){const pl=P.len[s];e.len=ln(s,pl>=2?Math.max(2,8-pl):5);e.d=pl>=2?`steun voor ${SU[s]}`:`eigen kleur ${SU[s]}`}
   if(c===BID(4,4)&&agreed(st,seat)>=0){e.min=33-pm;e.d='RKCB: vraagt naar sleutelkaarten (azen en troefheer)';return e}
+  // een gedwongen bod (na een forcing bod van partner, of mancheforcing na onze 2♣) belooft geen extra kracht
+  const pa=(seat+2)%4,fx=lastNP(st,pa),noMin=(fx&&fx.e&&fx.e.force&&st.lastBy===pa)||(st.openBid===BID(2,3)&&side(st.opener)===side(seat));
   if(l===7)e.min=37-pm;else if(l===6)e.min=33-pm;
-  else if(l>=gl){e.min=25-pm;e.max=32-pm;e.d+=', manche'}
-  else if(l===gl-1&&s<4&&P.len[s]>=3){e.min=23-pm;e.max=25-pm;e.d+=', invitatie'}
+  else if(l>=gl){if(!noMin)e.min=25-pm;e.max=32-pm;e.d+=', manche'}
+  else if(l===gl-1&&s<4&&P.len[s]>=3){if(!noMin)e.min=23-pm;e.max=25-pm;e.d+=noMin?'':', invitatie'}
   else e.max=24-pm;
   if(e.min!=null&&e.min<0)e.min=0;if(e.max!=null&&e.max<0)e.max=0;
   return e;
