@@ -130,6 +130,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 .bsp button{flex:1}
 .bsp button.sp{background:#e8f0e9}
 .bsp [data-act=hint]{background:rgba(255,255,255,.1);color:var(--ink);border-color:var(--line)}
+body.tafel .hand{--cw:clamp(41px,7.6vw,76px)}
 /* Tafel-layout: biedingen als kaartjes bij elke speler, biedkast als tegels */
 .ctiles{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;--tw:calc(var(--cw)*.82)}
 #sW .ctiles,#sE .ctiles{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);justify-content:center;--tw:calc(var(--cw)*.74)}
@@ -2080,7 +2081,7 @@ function renderBid(){
     }
   }
   $('trick').innerHTML=tf?(over?auctionHTML(st,over)+tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:boxHTML(st));
-  if(!$('status').dataset.keep)$('status').textContent=over?'':turn===2?'Jij bent aan de beurt: kies een bod.':`${SEAT[turn]} denkt na…`;
+  if(!$('status').dataset.keep)$('status').textContent=over?'':turn===2?'':`${SEAT[turn]} denkt na…`;
   const lb=st.last>=0?st.last:null;
   $('ctr').innerHTML=over&&finalContract(st)?(()=>{const c=finalContract(st);return `${c.level}<span class="${red(c.strain)?'r':''}">${STR[c.strain]}</span>${c.dbl?(c.dbl===2?'XX':'X'):''}`})():'Bieden';
   $('ctd').textContent=`gever ${SEAT[S.auction.dealer]} · spel ${S.seed??'eigen'}${S.vul?' · NZ kwetsbaar':''}`;
@@ -2093,6 +2094,7 @@ function renderBid(){
 }
 function render(){
   document.body.classList.toggle('bidding',S.phase==='bid');
+  document.body.classList.toggle('tafel',S.phase==='bid'&&prefs.lay==='tafel');
   {const bid=S.phase==='bid',tb=document.querySelector('button[data-act=tip]'),rb=document.querySelector('.ask button[data-act=review]');
    if(tb)tb.textContent=bid?'Tip voor dit bod':'Tip voor deze kaart';
    if(rb)rb.textContent=bid?'Bespreek bieding':'Nabespreking';
