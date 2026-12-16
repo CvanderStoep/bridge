@@ -128,7 +128,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 .bbox button:disabled{opacity:.25}
 .bsp{display:flex;gap:4px;width:min(100%,280px)}
 .bsp button{flex:1}
-.bsp button.sp{background:#e8f0e9}
+.bsp button.sp{background:#1f9a48;color:#fff;border-color:#1f9a48;font-weight:800}.bsp button.sp.x{background:#d8323f;border-color:#d8323f}.bsp button.sp.xx{background:#2f62b8;border-color:#2f62b8}
 .bsp [data-act=hint]{background:rgba(255,255,255,.1);color:var(--ink);border-color:var(--line)}
 .hand,#c{--cw:clamp(41px,7.6vw,76px)}
 /* Tafel-layout: biedingen als kaartjes bij elke speler, biedkast als tegels */
@@ -2138,7 +2138,7 @@ function auctionHTML(st,over){
 function boxHTML(st){
   const my=toAct(st)===2,rows=[];
   for(let l=1;l<=7;l++){if(BID(l,4)<=st.last)continue;rows.push([3,2,1,0,4].map(t=>{const c=BID(l,t),ok=my&&legalCall(st,2,c);return `<button type="button" data-bid="${c}"${ok?'':' disabled'} class="${red(t)?'r':''}">${l}<span>${STR[t]}</span></button>`}).join(''))}
-  const sp=[[PASS,'Pas'],[DBL,'X'],[RDBL,'XX']].map(([c,t])=>`<button type="button" data-bid="${c}"${my&&legalCall(st,2,c)?'':' disabled'} class="sp">${t}</button>`).join('');
+  const sp=[[PASS,'Pas',''],[DBL,'X',' x'],[RDBL,'XX',' xx']].map(([c,t,k])=>`<button type="button" data-bid="${c}"${my&&legalCall(st,2,c)?'':' disabled'} class="sp${k}">${t}</button>`).join('');
   return `<div class="bbox">${rows.join('')}</div><div class="bsp">${sp}<button type="button" data-act="hint"${my?'':' disabled'}>Hint</button></div>`;
 }
 function tileHTML(c,attrs,cls){
