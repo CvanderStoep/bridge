@@ -133,7 +133,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 .hand,#c{--cw:clamp(41px,7.6vw,76px)}
 /* Tafel-layout: biedingen als kaartjes bij elke speler, biedkast als tegels */
 .ctiles{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;--tw:calc(var(--cw)*.82)}
-#sW .ctiles,#sE .ctiles{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);justify-content:center;--tw:calc(var(--cw)*.74)}
+#sW .ctiles,#sE .ctiles{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,auto);justify-content:center;--tw:calc(var(--cw)*.74)}
 .tile{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:1px;width:var(--tw);height:calc(var(--tw)*.78);border-radius:calc(var(--tw)*.16);font:700 calc(var(--tw)*.42)/1 Bitter,Georgia,serif;letter-spacing:-.03em;border:2px solid rgba(0,0,0,.28);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 2px 4px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
 .tile small{font-size:.62em;font-family:"Source Sans 3",sans-serif;font-weight:800}
 .tile:focus-visible{outline:3px solid #fff;outline-offset:2px}
