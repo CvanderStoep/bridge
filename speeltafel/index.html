@@ -767,12 +767,16 @@ function options(st,seat){
     if(fourth){ // preëmptief in de uitpas (B5C 2.4)
       for(const s of [0,1,2])O.push({c:BID(2,s),min:10,max:12,test:(h,L)=>(L[s]===6||L[s]===7)&&[0,1].every(t=>t===s||L[t]<4)&&sQual(h,s)>=10,d:`uitpas: 6/7-kaart ${SU[s]}, 10-12 punten`});
     }
+    // kwaliteit voor preëmpts: derde positie iets lager, kwetsbaarheid (wij wel, zij niet: hoger; wij niet, zij wel: lager) (B5C 2.4)
+    const vadj=S&&S.vul?(side(seat)===0?-1:1):0;
+    const q=(h,s)=>sQual(h,s)+sideExtra(h,s)+(third?1:0)+vadj;
+    if(!fourth){ // een direct manchebod gaat ook voor op 1 in een kleur (B5C 2.4)
+      for(const s of [2,3])O.push({c:BID(5,s),max:11,len:ln(s,7),test:(h,L,p)=>!strong2c(h,L,p)&&(L[s]>=8||[0,1,2,3].some(t=>t!==s&&L[t]>=5))&&PT(h)>=8,d:`preëmptief: 8+ ${SU[s]} (of 7 met een 5-kaart ernaast), maximaal 11 punten`});
+      for(const s of [0,1])O.push({c:BID(4,s),max:15,len:ln(s,7),test:(h,L,p)=>!strong2c(h,L,p)&&(L[s]>=8&&q(h,s)>=16||L[s]===7&&sQual(h,s)>=17),d:`preëmptief: 8-kaart ${SU[s]} (of dichte 7-kaart), hoogstens 15 punten`});
+    }
     for(const s of [0,1,2,3])O.push({c:BID(1,s),min:10,max:21,len:ln(s,s<2?5:s===2?4:2),test:(h,L,p)=>canOpen(p,L,pos,h)&&openSuit(L)===s,d:s<2?`opening: 12-21 punten, 5+ ${SU[s]}`:s===2?'opening: 12-21 punten, 4+ ♦':'opening: 12-21 punten, 2+ ♣ (geen hoge 5-kaart)'});
     if(!fourth){
-      const q=(h,s)=>sQual(h,s)+sideExtra(h,s)-(third?1:0);
       const noSideM=(L,s,maxM)=>[0,1].every(t=>t===s||L[t]<=maxM);
-      for(const s of [2,3])O.push({c:BID(5,s),max:11,len:ln(s,8),test:(h,L)=>PT(h)>=8,d:`preëmptief: 8+ ${SU[s]}, maximaal 11 punten`});
-      for(const s of [0,1])O.push({c:BID(4,s),max:15,len:ln(s,7),test:(h,L,p)=>!strong2c(h,L,p)&&(L[s]>=8&&q(h,s)>=15||L[s]===7&&sQual(h,s)>=17),d:`preëmptief: 8-kaart ${SU[s]} (of dichte 7-kaart), hoogstens 15 punten`});
       for(const s of [2,3])O.push({c:BID(4,s),max:11,len:ln(s,8),test:(h,L,p)=>!canOpen(p,L,pos,h)&&q(h,s)>=15,d:`preëmptief: 8+ ${SU[s]}`});
       for(const s of [0,1,2,3])O.push({c:BID(3,s),max:11,len:ln(s,s===3?6:7),test:(h,L,p)=>!canOpen(p,L,pos,h)&&(L[s]>=7?q(h,s)>=14:sQual(h,s)>=15)&&noSideM(L,s,third?4:3),d:`preëmptief: 7-kaart ${SU[s]}, zwak`});
       for(const s of [0,1,2])O.push({c:BID(2,s),max:11,test:(h,L,p)=>!canOpen(p,L,pos,h)&&(L[s]===6||L[s]===7)&&q(h,s)>=(L[s]===7?11:12)&&noSideM(L,s,third?4:3)&&[2,3].every(t=>t===s||L[t]<=(third?5:4)),len:ln(s,6),d:`zwakke twee: 6-kaart ${SU[s]}, zwak, minimale kwaliteit`});
