@@ -130,6 +130,23 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 .bsp button{flex:1}
 .bsp button.sp{background:#e8f0e9}
 .bsp [data-act=hint]{background:rgba(255,255,255,.1);color:var(--ink);border-color:var(--line)}
+/* Tafel-layout: biedingen als kaartjes bij elke speler, biedkast als tegels */
+.ctiles{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;--tw:calc(var(--cw)*.82)}
+#sW .ctiles,#sE .ctiles{flex-direction:column;align-items:center}
+.tile{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:1px;width:var(--tw);height:calc(var(--tw)*.78);border-radius:calc(var(--tw)*.16);font:700 calc(var(--tw)*.42)/1 Bitter,Georgia,serif;letter-spacing:-.03em;border:2px solid rgba(0,0,0,.28);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 2px 4px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+.tile small{font-size:.62em;font-family:"Source Sans 3",sans-serif;font-weight:800}
+.tile:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.t4{background:#d4e7fb;color:#173f78}.t0{background:#c9cdd4;color:#151b28}.t1{background:#f8d0d5;color:#b0102a}.t2{background:#f9ddb9;color:#c05200}.t3{background:#d9dde2;color:#3d4753}
+.tp{background:#1f9a48;color:#fff;font-family:"Source Sans 3",sans-serif;font-weight:800}
+.tx{background:#d8323f;color:#fff}.txx{background:#2f62b8;color:#fff}
+.ctiles .tile.last{box-shadow:0 0 0 3px var(--brass),0 2px 4px rgba(0,0,0,.3)}
+.ctiles .tile.q{background:rgba(255,255,255,.1);color:var(--brass);border-style:dashed;border-color:var(--brass);box-shadow:none;cursor:default}
+.tbox{--tw:clamp(36px,5.6vw,58px);display:grid;grid-template-columns:repeat(5,var(--tw));gap:5px;justify-content:center}
+.tbox .tile{width:var(--tw)}
+.tbox .tile:disabled{opacity:.3;cursor:default}
+.tbox .tile:not(:disabled):hover{filter:brightness(1.07);transform:translateY(-1px)}
+.tbox .tp{grid-column:span 2;width:auto;font-size:calc(var(--tw)*.36)}
+.tbox .th{width:auto;background:rgba(255,255,255,.12);color:var(--ink);border-color:var(--line);font:700 calc(var(--tw)*.26)/1 "Source Sans 3",sans-serif}
 #log{margin:0;padding-left:1.8em;font-size:15px;max-height:280px;overflow:auto}
 #log li{padding:2px 0}
 #log .w{color:var(--brass);font-weight:700}
@@ -205,6 +222,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <label for="seed">Spelnummer</label><input type="text" id="seed" inputmode="numeric" autocomplete="off">
 <button data-act="load">Laad</button>
 <label>Tempo <select id="spd"><option value="slow">Rustig</option><option value="norm" selected>Normaal</option><option value="fast">Snel</option></select></label>
+<label>Biedweergave <select id="lay"><option value="lijst">Lijst</option><option value="tafel">Tafel</option></select></label>
 <label><input type="checkbox" id="strong" checked> Alleen spellen waarin NZ de meeste punten heeft</label>
 </fieldset>
 <details id="own"><summary>Eigen spel invoeren</summary>
@@ -257,7 +275,7 @@ const sortHand=h=>[...h].sort((a,b)=>DISP.indexOf(suit(a))-DISP.indexOf(suit(b))
 const $=id=>document.getElementById(id);
 
 let S=null,hist=[],token=0;
-let prefs={spd:'norm',vul:false,strong:true,mode:'bid'};
+let prefs={spd:'norm',vul:false,strong:true,mode:'bid',lay:'lijst'};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('bt-prefs')||'{}'))}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem('bt-prefs',JSON.stringify(prefs))}catch(e){}};
 
@@ -2027,13 +2045,31 @@ function boxHTML(st){
   const sp=[[PASS,'Pas'],[DBL,'X'],[RDBL,'XX']].map(([c,t])=>`<button type="button" data-bid="${c}"${my&&legalCall(st,2,c)?'':' disabled'} class="sp">${t}</button>`).join('');
   return `<div class="bbox">${rows.join('')}</div><div class="bsp">${sp}<button type="button" data-act="hint"${my?'':' disabled'}>Hint</button></div>`;
 }
+function tileHTML(c,attrs,cls){
+  const k=c===PASS?'tp':c===DBL?'tx':c===RDBL?'txx':'t'+bS(c),t=c===PASS?'PAS':c===DBL?'X':c===RDBL?'XX':bL(c)+(bS(c)===4?'<small>SA</small>':STR[bS(c)]);
+  return `<button type="button" class="tile ${k}${cls?' '+cls:''}" ${attrs}>${t}</button>`;
+}
+function seatTiles(st,seat,over){
+  const lastI=st.calls.length-1,out=[];
+  st.calls.forEach((x,i)=>{if(x.seat===seat)out.push(tileHTML(x.c,`data-ci="${i}" title="${(x.e&&x.e.d||'').replace(/"/g,'')}" aria-label="${SEAT[seat]} ${callTxt(x.c)}"`,i===lastI?'last':''))});
+  if(!over&&toAct(st)===seat)out.push(`<span class="tile q" aria-hidden="true">${seat===2?'?':'…'}</span>`);
+  return `<div class="ctiles" aria-label="Biedingen ${SEAT[seat]}">${out.join('')}</div>`;
+}
+function tileBoxHTML(st){
+  const my=toAct(st)===2,out=[];
+  for(let l=1;l<=7;l++){if(BID(l,4)<=st.last)continue;for(const t of [4,0,1,2,3]){const c=BID(l,t);if(c<=st.last){out.push('<span></span>');continue}out.push(tileHTML(c,`data-bid="${c}" aria-label="${callTxt(c)}"${my&&legalCall(st,2,c)?'':' disabled'}`))}}
+  for(const c of [PASS,DBL,RDBL])out.push(tileHTML(c,`data-bid="${c}" aria-label="${callTxt(c)}"${my&&legalCall(st,2,c)?'':' disabled'}`));
+  out.push(`<button type="button" class="tile th" data-act="hint"${my?'':' disabled'}>Hint</button>`);
+  return `<div class="tbox" role="group" aria-label="Biedkast">${out.join('')}</div>`;
+}
 function renderBid(){
   const st=bidSt(),over=auctionOver(st),turn=over?-1:toAct(st),fcb=over?finalContract(st):null,all=S.showAll||(over&&(!fcb||fcb.decl%2===1));
   const lab=(seat,x)=>`<div class="lab${turn===seat?' on':''}">${SEAT[seat]}${x}</div>`;
-  $('sN').innerHTML=lab(0,` · partner${all?' · '+hcp(S.orig[0])+' HP':''}`)+(all?staticHand(sortHand(S.orig[0])):backs(13));
-  $('sS').innerHTML=staticHand(sortHand(S.orig[2]))+lab(2,` · jij · ${hcp(S.orig[2])} HP`);
-  $('sW').innerHTML=lab(3,all?' · '+hcp(S.orig[3])+' HP':'')+(all?rowsHTML(S.orig[3]):'<div class="card back mini"><span>13</span></div>');
-  $('sE').innerHTML=lab(1,all?' · '+hcp(S.orig[1])+' HP':'')+(all?rowsHTML(S.orig[1]):'<div class="card back mini"><span>13</span></div>');
+  const tf=prefs.lay==='tafel',ts=seat=>tf?seatTiles(st,seat,over):'';
+  $('sN').innerHTML=lab(0,` · partner${all?' · '+hcp(S.orig[0])+' HP':''}`)+(all?staticHand(sortHand(S.orig[0])):backs(13))+ts(0);
+  $('sS').innerHTML=ts(2)+staticHand(sortHand(S.orig[2]))+lab(2,` · jij · ${hcp(S.orig[2])} HP`);
+  $('sW').innerHTML=lab(3,all?' · '+hcp(S.orig[3])+' HP':'')+(all?rowsHTML(S.orig[3]):'<div class="card back mini"><span>13</span></div>')+ts(3);
+  $('sE').innerHTML=lab(1,all?' · '+hcp(S.orig[1])+' HP':'')+(all?rowsHTML(S.orig[1]):'<div class="card back mini"><span>13</span></div>')+ts(1);
   let tail='';
   if(over){
     const fc=finalContract(st);
@@ -2043,7 +2079,7 @@ function renderBid(){
       tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):'Oost-West spelen dit contract. Verdedigen kan hier nog niet.'}</div><div class="btns">${ns?'<button data-act="playbid" class="pri">Speel af</button>':''}<button data-act="bidreview"${sample?'':' disabled'}>Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new"${ns?'':' class="pri"'}>Nieuw spel</button></div></div>`;
     }
   }
-  $('trick').innerHTML=auctionHTML(st,over)+(over?tail:boxHTML(st));
+  $('trick').innerHTML=tf?(over?auctionHTML(st,over)+tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:boxHTML(st));
   if(!$('status').dataset.keep)$('status').textContent=over?'':turn===2?'Jij bent aan de beurt: kies een bod.':`${SEAT[turn]} denkt na…`;
   const lb=st.last>=0?st.last:null;
   $('ctr').innerHTML=over&&finalContract(st)?(()=>{const c=finalContract(st);return `${c.level}<span class="${red(c.strain)?'r':''}">${STR[c.strain]}</span>${c.dbl?(c.dbl===2?'XX':'X'):''}`})():'Bieden';
@@ -2152,7 +2188,7 @@ function parsePBN(txt){
 
 $('lvl').innerHTML=[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}</option>`).join('');
 $('str').innerHTML=STR.map((s,i)=>`<option value="${i}">${s}</option>`).join('');
-$('spd').value=prefs.spd;$('strong').checked=prefs.strong;
+$('spd').value=prefs.spd;$('strong').checked=prefs.strong;$('lay').value=prefs.lay==='tafel'?'tafel':'lijst';
 
 document.addEventListener('click',e=>{
   const cb=e.target.closest('button[data-c]');
@@ -2201,6 +2237,7 @@ $('lvl').addEventListener('change',()=>{S.contract.level=+$('lvl').value;restart
 $('str').addEventListener('change',()=>{S.contract.strain=+$('str').value;restart()});
 $('vul').addEventListener('change',()=>{S.vul=prefs.vul=$('vul').checked;savePrefs();render()});
 $('spd').addEventListener('change',()=>{prefs.spd=$('spd').value;savePrefs()});
+$('lay').addEventListener('change',()=>{prefs.lay=$('lay').value;savePrefs();if(S&&S.phase==='bid')render()});
 $('strong').addEventListener('change',()=>{prefs.strong=$('strong').checked;savePrefs()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('[data-act=ask]').click()});
 Promise.resolve(window.claude?.use?.('sample')).catch(()=>null).then(s=>{
