@@ -2165,10 +2165,11 @@ function renderBid(){
   const st=bidSt(),over=auctionOver(st),turn=over?-1:toAct(st),fcb=over?finalContract(st):null,all=S.showAll||(over&&(!fcb||fcb.decl%2===1));
   const lab=(seat,x)=>`<div class="lab${turn===seat?' on':''}">${SEAT[seat]}${x}</div>`;
   const tf=prefs.lay==='tafel',ts=seat=>tf?seatTiles(st,seat,over):'';
-  $('sN').innerHTML=lab(0,` · partner${all?' · '+hcp(S.orig[0])+' HP':''}`)+(all?staticHand(sortHand(S.orig[0])):backs(13))+ts(0);
+  const hide=!tf&&!all; // lijst: tijdens het bieden geen gesloten kaarten van de anderen, meer ruimte voor de biedkast
+  $('sN').innerHTML=lab(0,` · partner${all?' · '+hcp(S.orig[0])+' HP':''}`)+(all?staticHand(sortHand(S.orig[0])):hide?'':backs(13))+ts(0);
   $('sS').innerHTML=ts(2)+staticHand(sortHand(S.orig[2]))+lab(2,` · jij · ${hcp(S.orig[2])} HP`);
-  $('sW').innerHTML=lab(3,all?' · '+hcp(S.orig[3])+' HP':'')+(all?rowsHTML(S.orig[3]):'<div class="card back mini"><span>13</span></div>')+ts(3);
-  $('sE').innerHTML=lab(1,all?' · '+hcp(S.orig[1])+' HP':'')+(all?rowsHTML(S.orig[1]):'<div class="card back mini"><span>13</span></div>')+ts(1);
+  $('sW').innerHTML=lab(3,all?' · '+hcp(S.orig[3])+' HP':'')+(all?rowsHTML(S.orig[3]):hide?'':'<div class="card back mini"><span>13</span></div>')+ts(3);
+  $('sE').innerHTML=lab(1,all?' · '+hcp(S.orig[1])+' HP':'')+(all?rowsHTML(S.orig[1]):hide?'':'<div class="card back mini"><span>13</span></div>')+ts(1);
   let tail='';
   if(over){
     const fc=finalContract(st);
@@ -2178,7 +2179,7 @@ function renderBid(){
       tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):'Oost-West spelen dit contract. Verdedigen kan hier nog niet.'}</div><div class="btns">${ns?'<button data-act="playbid" class="pri">Speel af</button>':''}<button data-act="bidreview"${sample?'':' disabled'}>Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new"${ns?'':' class="pri"'}>Nieuw spel</button></div></div>`;
     }
   }
-  $('trick').innerHTML=tf?(over?auctionHTML(st,over)+tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:boxHTML(st));
+  $('trick').innerHTML=tf?(over?auctionHTML(st,over)+tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:tileBoxHTML(st));
   if(!$('status').dataset.keep)$('status').textContent=over?'':turn===2?'':`${SEAT[turn]} denkt na…`;
   const lb=st.last>=0?st.last:null;
   $('ctr').innerHTML=over&&finalContract(st)?(()=>{const c=finalContract(st);return `${c.level}<span class="${red(c.strain)?'r':''}">${STR[c.strain]}</span>${c.dbl?(c.dbl===2?'XX':'X'):''}`})():'Bieden';
