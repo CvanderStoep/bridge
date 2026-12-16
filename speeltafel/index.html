@@ -2179,7 +2179,7 @@ function renderBid(){
       tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):'Oost-West spelen dit contract. Verdedigen kan hier nog niet.'}</div><div class="btns">${ns?'<button data-act="playbid" class="pri">Speel af</button>':''}<button data-act="bidreview"${sample?'':' disabled'}>Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new"${ns?'':' class="pri"'}>Nieuw spel</button></div></div>`;
     }
   }
-  $('trick').innerHTML=tf?(over?auctionHTML(st,over)+tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:tileBoxHTML(st));
+  $('trick').innerHTML=tf?(over?tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:tileBoxHTML(st));
   if(!$('status').dataset.keep)$('status').textContent=over?'':turn===2?'':`${SEAT[turn]} denkt na…`;
   const lb=st.last>=0?st.last:null;
   $('ctr').innerHTML=over&&finalContract(st)?(()=>{const c=finalContract(st);return `${c.level}<span class="${red(c.strain)?'r':''}">${STR[c.strain]}</span>${c.dbl?(c.dbl===2?'XX':'X'):''}`})():'Bieden';
