@@ -621,8 +621,18 @@ const gameLv=s=>s===4?3:s<2?4:5;
 const ln=(s,n)=>{const a=[0,0,0,0];a[s]=n;return a};
 function stopper(h,s){const r=bySuit(h,s).map(rank),n=r.length;return r.includes(12)||(r.includes(11)&&n>=2)||(r.includes(10)&&n>=3)||(r.includes(9)&&n>=4)}
 function keycards(h,t){return h.filter(c=>rank(c)===12).length+(t<4&&h.includes(t*13+11)?1:0)}
-function sPts(h,L,t){ // fitpunten voor de korte kleuren als er een troeffit is
-  if(t<0||t>3||L[t]<3)return 0;let x=0;for(let s=0;s<4;s++)if(s!==t)x+=L[s]===0?3:L[s]===1?2:L[s]===2?1:0;return x;
+let fpPartner=null; // beloofde lengtes van partner tijdens chooseCall, voor de extra troeven
+function sPts(h,L,t,pl){ // fitpunten bovenop de HP bij een troeffit (B5C 1.4)
+  if(t<0||t>3||L[t]<3)return 0;let x=0;
+  for(let s=0;s<4;s++){if(s===t)continue;
+    x+=L[s]===0?3:L[s]===1?2:L[s]===2?1:0;                       // distributiepunten
+    const r=bySuit(h,s).map(rank),AK=r.includes(12)||r.includes(11);
+    if(L[s]===2&&!AK&&(r.includes(10)||r.includes(9)))x-=1;        // Vx/Bx zonder A of H
+    if(L[s]===1)x-=r[0]===9?1:r[0]===10||r[0]===11?2:0;            // singleton B: -1, V/H: -2
+  }
+  const ptn=pl!=null?pl:fpPartner?fpPartner[t]:0,tot=L[t]+ptn,short=L.some((n,s)=>s!==t&&n<=1);
+  for(let k=9;k<=tot;k++)if(k===9||short)x+=1;                     // extra troeven; de 10e (en verder) alleen met een singleton of renonce
+  return x;
 }
 // B5C 1.4/1.5: kwaliteit van een kleur en speelslagen
 function sQual(h,s){ // kwaliteitsgetal = kaarten + HP in de kleur + aangrenzende honneurs (max 2; 10-9 telt mee)
@@ -1544,7 +1554,7 @@ function place(st,seat,h){
   let s=-1,fit=0;
   for(const x of [0,1])if(P.len[x]&&L[x]+P.len[x]>=8&&L[x]+P.len[x]>fit){s=x;fit=L[x]+P.len[x]}
   if(s<0)for(const x of [2,3])if(P.len[x]&&L[x]+P.len[x]>=8&&L[x]+P.len[x]>fit){s=x;fit=L[x]+P.len[x]}
-  let tot=p+pm+(s>=0?sPts(h,L,s):0);
+  let tot=p+pm+(s>=0?sPts(h,L,s,P.len[s]):0);
   // na onze 2♣-opening en een positief antwoord (alles behalve 2♦-afwachtbod en pas) is het mancheforcing (B5C 9.2.3, 18.4)
   if(st.openBid===BID(2,3)&&side(st.opener)===side(seat)){const r=st.opener===seat?pa:seat,f=nonPass(st,r)[0];if(f&&f.c!==BID(2,2))tot=Math.max(tot,25)}
   if(s>=2&&tot<29&&tot>=25&&Math.min(...L)>=2)s=4;
@@ -1599,7 +1609,8 @@ function explainPlace(st,seat,c){
 }
 function chooseCall(st,seat,h){
   const L=lens(h),p=hcp(h);
-  for(const o of options(st,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p))return {...o};
+  fpPartner=st.K[(seat+2)%4].len;
+  try{for(const o of options(st,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p))return {...o}}finally{fpPartner=null}
   const c=place(st,seat,h);
   return {...explainPlace(st,seat,c),c,gen:1};
 }
