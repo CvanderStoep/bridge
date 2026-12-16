@@ -741,6 +741,16 @@ function applyCall(st,seat,c,e){
 }
 const nonPass=(st,seat)=>st.calls.filter(x=>x.seat===seat&&x.c!==PASS);
 const lastNP=(st,seat)=>{const a=nonPass(st,seat);return a.length?a[a.length-1]:null};
+function rkcTrump(st,asker){ // troefkleur bij 4SA (B5C 8.6): eerste fit; anders 6+-kaart of transfer; anders partners laatste echte kleurbod; anders geen
+  const t0=agreed(st,asker);if(t0>=0)return t0;
+  const pa=(asker+2)%4,i=st.calls.map(x=>x.seat===asker&&x.c===BID(4,4)).lastIndexOf(true),pre=i>=0?st.calls.slice(0,i):st.calls;
+  const ours=pre.filter(x=>side(x.seat)===side(asker)&&x.c>=0&&x.e&&x.e.len);
+  for(const x of ours){const s=x.e.len.findIndex(n=>n>=6);if(s>=0)return s}
+  const lastOf=w=>pre.filter(x=>x.seat===w&&x.c>=0).pop();
+  for(const x of [lastOf(asker),lastOf(pa)])if(x&&x.e&&x.e.len&&bS(x.c)<4){const s=x.e.len.findIndex((n,k)=>n>=5&&k!==bS(x.c));if(s>=0&&x.e.len[bS(x.c)]<3)return s} // transfer
+  const z=lastOf(pa);if(z&&bS(z.c)<4&&z.e&&z.e.len&&z.e.len[bS(z.c)]>=3)return bS(z.c);
+  return -1;
+}
 function agreed(st,seat){ // afgesproken troefkleur van de partij van seat (openbaar), anders -1
   const pa=(seat+2)%4;let t=-1;
   for(const x of st.calls)if((x.seat===seat||x.seat===pa)&&x.c>=0&&bS(x.c)<4){const s=bS(x.c);if(st.K[seat].len[s]+st.K[pa].len[s]>=8){t=s;break}}
@@ -788,7 +798,7 @@ function options(st,seat){
   // 2. antwoord op 4SA: RKCB 3014 met troefkleur, anders azen (B5C 8.6); na 2♣-2♦-4SA kwantitatief
   const pl=lastNP(st,pa);
   if(pl&&pl.c===BID(4,4)&&st.last===BID(4,4)){
-    const t=agreed(st,seat);
+    const t=rkcTrump(st,pa);
     if(st.openBid===BID(2,3)&&st.opener===pa&&his.length===2&&mine.length===1&&mine[0].c===BID(2,2))
       return [{c:BID(6,4),min:4,d:'aanvaardt de slaminvitatie (4SA was 28-30 punten)'},{c:PASS,d:'slaat de invitatie af'}];
     if(t<0)return [
@@ -796,15 +806,15 @@ function options(st,seat){
       {c:BID(5,2),test:h=>aces(h)===1,d:'azen: 1 of 4'},
       {c:BID(5,1),test:h=>aces(h)===2,d:'azen: 2'}];
     return [
-      {c:BID(5,3),test:h=>[0,3].includes(keycards(h,t)),d:'RKCB-antwoord: 0 of 3 sleutelkaarten'},
-      {c:BID(5,2),test:h=>[1,4].includes(keycards(h,t)),d:'RKCB-antwoord: 1 of 4 sleutelkaarten'},
-      {c:BID(5,1),test:h=>keycards(h,t)===2&&!h.includes(t*13+10),d:'RKCB-antwoord: 2 sleutelkaarten zonder troefvrouw'},
-      {c:BID(5,0),test:h=>keycards(h,t)>=2,d:'RKCB-antwoord: 2 sleutelkaarten met troefvrouw'}];
+      {c:BID(5,3),test:h=>[0,3].includes(keycards(h,t)),d:`RKCB-antwoord (troef ${SU[t]}): 0 of 3 sleutelkaarten`},
+      {c:BID(5,2),test:h=>[1,4].includes(keycards(h,t)),d:`RKCB-antwoord (troef ${SU[t]}): 1 of 4 sleutelkaarten`},
+      {c:BID(5,1),test:h=>keycards(h,t)===2&&!h.includes(t*13+10),d:`RKCB-antwoord (troef ${SU[t]}): 2 sleutelkaarten zonder troefvrouw`},
+      {c:BID(5,0),test:h=>keycards(h,t)>=2,d:`RKCB-antwoord (troef ${SU[t]}): 2 sleutelkaarten met troefvrouw`}];
   }
   // 3. vrager na het antwoord
   const ml=lastNP(st,seat);
   if(ml&&ml.c===BID(4,4)&&pl&&pl.c>=BID(5,3)&&pl.c<=BID(5,0)&&st.lastBy===pa){
-    const t=agreed(st,seat);
+    const t=rkcTrump(st,seat);
     const tot=h=>hcp(h)+(st.K[pa].min+Math.min(st.K[pa].max,st.K[pa].min+7))/2;
     if(t<0){
       const ans=pl.c===BID(5,3)?0:pl.c===BID(5,2)?1:2;
@@ -814,7 +824,7 @@ function options(st,seat){
         {c:BID(5,4),d:'afstoppen: er missen twee azen'}];
     }
     const ans=pl.c===BID(5,3)?0:pl.c===BID(5,2)?1:2;
-    const kc=h=>{const m=keycards(h,t);let k=m+ans;if(ans<2&&m+ans+3<=5&&st.K[pa].min>=12&&m<=1)k+=3;return Math.min(5,k)};
+    const kc=h=>{const m=keycards(h,t);let k=m+ans;if(ans<2&&m+ans+3<=5&&st.K[pa].min>=12)k+=3;return Math.min(5,k)};
     const five=BID(5,t)>st.last?BID(5,t):PASS;
     return [{c:BID(7,t),test:h=>kc(h)===5&&tot(h)>=37,d:'groot slem: alle sleutelkaarten'},
       {c:BID(6,t),test:h=>kc(h)>=4,d:'klein slem: hooguit één sleutelkaart mist'},
@@ -1157,9 +1167,12 @@ function options(st,seat){
           {c:PASS,d:'zwak (garbage Stayman)'}];
         if(a===BID(3,1)||a===BID(3,0)){const N=bS(a);return [{c:BID(4,N),min:8,len:ln(N,3),d:'manche: steun'},{c:BID(3,4),min:8,d:'manche, geen fit'},{c:PASS,d:'zwak'}]}
       }
-      return [...(M>=0?[{c:BID(4,M),max:9,len:ln(M,4),d:`manche: 4+ ${SU[M]}`},{c:BID(4,4),min:12,d:'azen vragen'}]:[]),
+      return [...(M>=0?[ // B5C 9.1.3: fit gevonden
+          {c:BID(4,4),min:12,sup:M,len:ln(M,4),d:`RKCB met ${SU[M]} als troef: 12+ fitpunten`},
+          {c:M===1?BID(3,0):BID(4,1),min:10,sup:M,len:ln(M,4),d:`advance cue: 4+ ${SU[M]}, 10+ fitpunten, slempoging`,force:1},
+          {c:BID(4,M),max:9,sup:M,len:ln(M,4),d:`manche: 4+ ${SU[M]}, 4-9 fitpunten`}]:[]),
         ...(M<0?[{c:BID(3,1),len:ln(1,5),test:(h,L)=>L[0]===4,d:'5 ♥ en 4 ♠'},{c:BID(3,0),len:ln(0,5),test:(h,L)=>L[1]===4,d:'5 ♠ en 4 ♥'}]:[]),
-        {c:BID(4,4),min:12,d:'azen vragen'},{c:BID(3,4),max:11,d:'manche, geen fit'}];
+        {c:BID(4,4),min:12,test:(h,L)=>M<0||L[M]<4,d:'azen vragen voor SA: 12+ punten'},...[3,2].map(s=>({c:BID(4,s),min:12,len:ln(s,5),test:(h,L)=>M<0||L[M]<4,d:`5+ ${SU[s]}, 12+ fitpunten, slemzoekend`,force:1})),{c:BID(3,4),max:11,test:(h,L)=>M<0||L[M]<4,d:M>=0?`manche, geen 4 ${SU[M]}`:'manche, geen fit'}];
     }
     if(my===BID(k+1,2)||my===BID(k+1,1)){
       const M=my===BID(k+1,2)?1:0,o=1-M;
@@ -1601,7 +1614,7 @@ function explainPlace(st,seat,c){
   const {P,oppMin}=placeBase(st,seat),pm=(P.min+Math.min(P.max,P.min+7,40-oppMin))/2,l=bL(c),s=bS(c),gl=gameLv(s);
   const e={c,d:'natuurlijk bod'};
   if(s<4){const pl=P.len[s];e.len=ln(s,pl>=2?Math.max(2,8-pl):5);e.d=pl>=2?`steun voor ${SU[s]}`:`eigen kleur ${SU[s]}`}
-  if(c===BID(4,4)&&agreed(st,seat)>=0){e.min=33-pm;e.d='RKCB: vraagt naar sleutelkaarten (azen en troefheer)';return e}
+  if(c===BID(4,4)&&rkcTrump(st,seat)>=0){e.min=33-pm;e.d=`RKCB: vraagt naar sleutelkaarten (azen en ${SU[rkcTrump(st,seat)]}H)`;return e}
   // een gedwongen bod (na een forcing bod van partner, of mancheforcing na onze 2♣) belooft geen extra kracht
   const pa=(seat+2)%4,fx=lastNP(st,pa),noMin=(fx&&fx.e&&fx.e.force&&st.lastBy===pa)||(st.openBid===BID(2,3)&&side(st.opener)===side(seat));
   if(l===7)e.min=37-pm;else if(l===6)e.min=33-pm;
