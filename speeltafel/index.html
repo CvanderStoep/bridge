@@ -43,8 +43,8 @@ button.card.dim{filter:brightness(.72)}
 button.card:disabled{opacity:1}
 button.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.back{background:repeating-linear-gradient(45deg,#8e1f2c 0 4px,#a72d3c 4px 8px);border:3px solid var(--paper)}
-.mini{display:grid;place-items:center;--cw:40px}
-.mini span{background:var(--paper);color:#222;font:700 14px "Source Sans 3",sans-serif;border-radius:99px;padding:0 7px}
+.mini{display:grid;place-items:center;--cw:clamp(41px,7.6vw,76px)}
+.mini span{background:var(--paper);color:#222;font:700 clamp(14px,calc(var(--cw)*.3),20px) "Source Sans 3",sans-serif;border-radius:99px;padding:0 7px}
 .rows{font:600 15px/1.45 "Source Sans 3",sans-serif;background:rgba(0,0,0,.18);border-radius:10px;padding:6px 9px}
 .rows b{display:inline-block;width:1.1em;color:#111;background:var(--paper);border-radius:4px;text-align:center;margin-right:4px}
 .rows b.red{color:var(--red)}
