@@ -1878,7 +1878,7 @@ function options0(st,seat){
         if(ts===4)return [{c:PASS,d:'geen geschikt bod'}];
         O.push(...(lv(4)<=2?[{c:cheap(4),min:18,max:19,test:(h,L)=>isBal(L)&&stopT(h),d:'18-19 punten, SA-verdeling, stop in hun kleur'}]:[]));
         if(lv(o)<=2)O.push({c:BID(lv(o)+1,o),min:16,len:ln(o,6),test:h=>PT(h)>=6&&lv(o)+1<=3,d:`6+ ${SU[o]}, 16+ punten en 6+ speelslagen`});
-        O.push({c:DBL,min:10,max:21,test:(h,L)=>L[ts]>=1&&L[ts]<=2&&L[o]<=5&&[0,1,2,3].filter(x=>x!==o&&!oppSuits.has(x)).every(x=>L[x]<=4||(L[x]===5&&lv(x)>=3)),d:'beschermend doublet: 1-2 kaarten in hun kleur'});
+        O.push({c:DBL,min:10,max:21,test:(h,L)=>bL(st.last)<=2&&L[ts]>=1&&L[ts]<=2&&L[o]<=5&&[0,1,2,3].filter(x=>x!==o&&!oppSuits.has(x)).every(x=>L[x]<=4||(L[x]===5&&lv(x)>=3)),d:'beschermend doublet: 1-2 kaarten in hun kleur'});
         if(lv(o)<=2)O.push({c:cheap(o),min:10,len:ln(o,6),d:`6+ ${SU[o]}`});
         for(const x of [0,1,2,3])if(x!==o&&!oppSuits.has(x)){const l=lv(x);if(l<=3)O.push({c:cheap(x),min:l===1?12:BID(2,x)<BID(2,o)?13:16,len:ln(x,4),test:(h,L)=>L[o]>=5&&(l<3||PT(h)>=7),d:`5-4: 4+ ${SU[x]}, speelkracht`})}
         O.push({c:PASS,d:'geen geschikt bod'});
@@ -3169,7 +3169,7 @@ function ctxOpts(st,seat){
     const o=bS(st.openBid),os=[...oppSuits],un2=[0,1,2,3].filter(s=>!oppSuits.has(s)&&s!==o);
     if(o<4)R.push({c:BID(cheapest(st,o),o),len:ln(o,6),min:16,test:()=>cheapest(st,o)<=3&&!st.dbl,d:`6+ ${SU[o]}, extra kracht`});
     if(o<4)R.push({c:BID(cheapest(st,o),o),len:ln(o,7),min:12,test:h=>cheapest(st,o)>=3&&cheapest(st,o)<=4&&bS(st.last)<4&&!st.dbl&&h.filter(c=>Math.floor(c/13)===o&&c%13>=10).length>=2,d:`sterke 7+-kaart ${SU[o]}: concurreert`});
-    R.push({c:DBL,min:16,test:(h,L)=>!st.dbl&&un2.some(s=>L[s]>=4)&&os.length>=1,d:'doublet: extra kracht, lengte in de ongeboden kleur(en)'});
+    R.push({c:DBL,min:16,test:(h,L)=>!st.dbl&&un2.some(s=>L[s]>=4)&&os.length>=1&&bL(st.last)<=3&&bL(st.last)<gameLv(bS(st.last)),d:'doublet: extra kracht, lengte in de ongeboden kleur(en)'});
     if(o<4)R.push({c:BID(cheapest(st,o),o),len:ln(o,6),test:()=>cheapest(st,o)<=2&&!st.dbl,d:`6+ ${SU[o]}`});
     R.push({c:BID(cheapest(st,4),4),min:18,max:19,test:h=>cheapest(st,4)<=2&&os.every(s=>stopper(h,s)),d:'18-19 met stop'},{c:PASS,d:'geen extra: pas'});
     return R;
@@ -3200,7 +3200,7 @@ function ctxOpts(st,seat){
     R.push({c:PASS,min:6,test:(h,L)=>t<4&&L[t]>=5&&bySuit(h,t).filter(c=>rank(c)>=9).length>=2,d:'strafpas: lengte en honneurs in hun kleur'});
     R.push({c:BID(3,4),min:10,test:h=>BID(3,4)>st.last&&os.every(x=>stopper(h,x)),d:'10+ met stop: 3SA'});
     const best=(L)=>un2.reduce((a,b)=>L[b]>L[a]||(L[b]===L[a]&&b<a)?b:a,un2[0]);
-    R.push(...un2.map(x=>({c:BID(cheapest(st,x),x),test:(h,L)=>best(L)===x&&cheapest(st,x)<=5,d:`langste kleur: ${SU[x]}`})));
+    R.push(...un2.map(x=>({c:BID(cheapest(st,x),x),test:(h,L,p)=>best(L)===x&&(cheapest(st,x)<=3||(cheapest(st,x)<=5&&(p>=7||(p>=4&&L[x]>=6)))),d:`langste kleur: ${SU[x]}`})));
     R.push({c:BID(cheapest(st,4),4),test:h=>cheapest(st,4)<=3&&os.every(x=>stopper(h,x)),d:'SA met stop'},{c:PASS,d:'geen bod: pas'});
     return R;
   }}
@@ -3212,7 +3212,7 @@ function ctxOpts(st,seat){
   // L. volgbieder: partner paste en de tegenpartij biedt verder
   if(st.opener>=0&&!us({seat:st.opener})&&mine.length===1&&mine[0].c>=0&&bS(mine[0].c)<4&&!his.length&&!us({seat:st.lastBy})){
     const o=bS(mine[0].c),un2=[0,1,2,3].filter(s=>!oppSuits.has(s)&&s!==o);
-    R.push({c:BID(cheapest(st,o),o),len:ln(o,6),test:(h,L)=>cheapest(st,o)<=(L[o]>=7?3:2),d:`6+ ${SU[o]}: herhalen`},{c:DBL,min:16,test:(h,L)=>!st.dbl&&un2.some(s=>L[s]>=4),d:'doublet: extra kracht'},{c:PASS,d:'pas'});
+    R.push({c:BID(cheapest(st,o),o),len:ln(o,6),test:(h,L)=>cheapest(st,o)<=(L[o]>=7?3:2),d:`6+ ${SU[o]}: herhalen`},{c:DBL,min:16,test:(h,L)=>!st.dbl&&un2.some(s=>L[s]>=4)&&bL(st.last)<=3&&bL(st.last)<gameLv(bS(st.last)),d:'doublet: extra kracht'},{c:PASS,d:'pas'});
     return R;
   }
   // H2. onze 1SA (antwoord of volgbod) is gedoubleerd
@@ -3272,6 +3272,9 @@ function ctxOpts(st,seat){
   }
   // C. de tegenpartij bood als laatste; wij zijn niet forcing: concurreren volgens de wet van het totaal aantal slagen, anders pas
   if(st.last>=0&&!us({seat:st.lastBy})&&his.length){
+    // zij bieden door boven onze manche: strafdoublet met lengte en honneurs in hun kleur, of met kracht
+    {const t=bS(st.last),ourGame=ours.some(x=>bL(x.c)>=gameLv(bS(x.c)));
+      if(ourGame&&!st.dbl&&t<4)R.push({c:DBL,test:(h,L,p)=>(L[t]>=4&&bySuit(h,t).filter(c=>rank(c)>=9).length>=2)||(L[t]>=3&&p>=12&&p+P.min>=24),d:'strafdoublet: zij bieden door boven onze manche'});}
     if(mine.some(x=>x.c===RDBL)){const t=bS(st.last);if(t<4)R.push({c:DBL,test:(h,L)=>L[t]>=3&&bySuit(h,t).filter(c=>rank(c)>=9).length>=2,d:'strafdoublet na ons redoublet'})}
     for(const s of [0,1,2,3])if(P.len[s]>=3){
       R.push({c:BID(gameLv(s),s),test:(h,L,p)=>s<2&&fitLen(L,s)>=8&&p+sPts(h,L,s,P.len[s])+P.min>=26&&BID(gameLv(s),s)>st.last,d:`fit ${SU[s]} en samen manchewaarden`});
