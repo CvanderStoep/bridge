@@ -1057,6 +1057,16 @@ function options(st,seat){
       return O6;
     }
   }
+  // 6y. tweede bijbod na een eigen negatief doublet (B5C 17.3)
+  if(st.opener===pa&&mine.length===1&&mine[0].c===DBL&&mine[0].e&&mine[0].e.neg&&his.length===2&&st.calls.filter(x=>x.seat===rho).pop()?.c===PASS){
+    const o=bS(st.openBid),hb=his[1].c,hs=bS(hb),theirs=[...oppSuits],ov=st.calls.filter(x=>opp(x)&&x.c>=0).pop(),ts=bS(ov.c);
+    const Ms=[0,1].filter(x=>x!==o&&!oppSuits.has(x)),O=[];
+    if(hb>=0&&!Ms.includes(hs)&&ts<4){
+      if(cheapest(st,ts)<=3)O.push({c:BID(cheapest(st,ts),ts),min:13,test:h=>!theirs.every(x=>stopper(h,x)),d:'cuebid: 13+ punten, vraagt naar een stop in hun kleur, mancheforcing',force:1});
+      for(const M of Ms){const l=cheapest(st,M);if(l<=3)O.push({c:BID(l,M),min:6,max:9,len:ln(M,l===3?6:5),d:`${l===3?6:5}+ ${SU[M]}, 6-9 punten: te zwak voor een direct bod`})}
+      if(O.length)return O.filter(x=>x.c>st.last);
+    }
+  }
   // 6x. herbieding van de opener na een tussenbod (B5C H16, 17.2)
   if(st.opener===seat&&bL(st.openBid)===1&&bS(st.openBid)<4&&mine.length===1&&st.lastBy!==seat&&oppBids.length>=1&&!(oppBids.length===1&&oppBids[0].c===st.last&&false)){
     const o=bS(st.openBid),lho=(seat+1)%4,rho=(seat+3)%4;
@@ -2011,12 +2021,34 @@ function compResp(st,seat,m,oppSuits){
     if(l<=4)O.push({c:BID(4,m),min:13,max:15,sup:m,len:ln(m,3),test:()=>l<=4,d:`manche: 3+ ${SU[m]}`});
     if(l<=3)O.push({c:BID(3,m),min:11,max:12,sup:m,len:ln(m,3),test:()=>l<=3,d:`limietverhoging: 3+ ${SU[m]}`});
   }
-  O.push({c:BID(l,m),min:6,max:10,sup:m,len:ln(m,fl),test:()=>l<=3,d:`verhoging: ${fl}+ ${SU[m]}, 6-10 fitpunten`});
-  if(st.dbl!==1){
-    const um=[0,1].filter(s=>!oppSuits.has(s)&&s!==m);
-    if(um.length&&st.last<=BID(3,0))O.push({c:DBL,min:6,test:(h,L)=>um.some(s=>L[s]>=4)&&!um.some(s=>L[s]>=5&&cheapest(st,s)===1),len:um.length===1?ln(um[0],4):null,d:`negatief doublet: 4+ ${um.map(s=>SU[s]).join('/')}, 6+ punten`});
+  const raise={c:BID(l,m),min:6,max:10,sup:m,len:ln(m,fl),test:()=>l<=3,d:`verhoging: ${fl}+ ${SU[m]}, 6-10 fitpunten`};
+  if(m<2)O.push(raise);
+  const ol=bL(st.last),lvl1=ol===1;
+  const nsMin=ls=>ls===1?6:ls===2?10:12,nsLen=x=>cheapest(st,x)===1?(lvl1&&x===0&&ts===1?5:4):5;
+  // B5C 17.1: eerst een eigen 5+-kaart hoge kleur als je sterk genoeg bent, anders het negatieve doublet
+  const both44=L=>lvl1&&m>=2&&[0,1].every(x=>!oppSuits.has(x))&&L[0]===4&&L[1]===4;
+  for(const x of [0,1])if(x!==m&&!oppSuits.has(x)){const ls=cheapest(st,x);if(ls<=3)O.push({c:BID(ls,x),min:nsMin(ls),len:ln(x,nsLen(x)),test:(h,L)=>!both44(L),d:`nieuwe kleur: ${nsLen(x)}+ ${SU[x]}, ${nsMin(ls)}+ punten`,force:1})}
+  if(st.dbl!==1&&ts<4&&ts!==m&&st.last<=BID(3,0)){ // negatief doublet (B5C 17.1)
+    const um=[0,1].filter(x=>!oppSuits.has(x)&&x!==m),mins=[2,3].filter(x=>!oppSuits.has(x)&&x!==m);
+    let need,shape,txt;
+    if(um.length===2){ // partner opende een lage kleur, zij boden de andere lage kleur
+      need=ol<=2?6:8;
+      shape=ol===1?(L=>L[0]===4&&L[1]===4):ol===2?(L=>Math.min(L[0],L[1])>=3&&Math.max(L[0],L[1])>=4&&L[0]<5&&L[1]<5):(L=>L[0]>=4&&L[1]>=4);
+      txt=ol===1?'precies 4-4 in de hoge kleuren':ol===2?'minstens 4-3 in de hoge kleuren':'minstens 4-4 in de hoge kleuren';
+    }else if(um.length===1){const M=um[0],r=cheapest(st,M);
+      need=ol===3&&ts<2?12:r<=2?6:8;
+      const max=lvl1&&M===0&&ts===1?4:13;
+      shape=(L,h,p)=>L[M]>=4&&L[M]<=max&&(!(m<2&&ol===3)||mins.some(x=>L[x]>=3))&&(L[M]<5||p<nsMin(r));
+      txt=`${max===4?'precies 4':'4+'} ${SU[M]}${m<2&&ol===3?' en 3+ in de andere lage kleur':''}`;
+      if(ol===2&&r===3)need=8;
+    }else{ // geen ongeboden hoge kleur: lengte in de lage kleuren
+      need=ol===1?6:ol===2?8:12;shape=L=>mins.every(x=>L[x]>=4);txt='minstens 4-4 in de lage kleuren';
+    }
+    const um1=um.length===1?um[0]:-1;
+    O.push({c:DBL,test:(h,L,p)=>(p>=need||(um1>=0&&L[um1]>=6&&p>=6))&&shape(L,h,p),d:`negatief doublet: ${txt}, ${need}+ punten`,neg:1});
   }
-  for(const s of [0,1,2,3])if(s!==m&&!oppSuits.has(s)){const ls=cheapest(st,s);if(ls<=3)O.push({c:BID(ls,s),min:ls===1?6:ls===2?10:12,len:ln(s,ls===1?4:5),d:`nieuwe kleur: ${ls===1?4:5}+ ${SU[s]}, ${ls===1?6:ls===2?10:12}+ punten`,force:1})}
+  if(m>=2)O.push(raise);
+  for(const s of [2,3])if(s!==m&&!oppSuits.has(s)){const ls=cheapest(st,s);if(ls<=3)O.push({c:BID(ls,s),min:nsMin(ls),len:ln(s,ls===1?4:5),d:`nieuwe kleur: ${ls===1?4:5}+ ${SU[s]}, ${nsMin(ls)}+ punten`,force:1})}
   O.push({c:BID(3,4),min:13,max:19,test:stopAll,d:'13+ punten, stop in hun kleur'});
   O.push({c:BID(2,4),min:10,max:12,test:stopAll,d:'10-12 punten, stop in hun kleur'});
   if(cheapest(st,4)===1)O.push({c:BID(1,4),min:6,max:10,test:stopAll,d:'6-10 punten, stop in hun kleur'});
