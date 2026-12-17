@@ -453,7 +453,7 @@ function ddSolver(hands,tr){
         else if(i===3&&!pw){const w=reps.filter(beat);if(w.length>1)use=reps.filter(r=>!beat(r)||r===w[w.length-1])}
       }
       for(const r of use){let sc;
-        if(i===0)sc=r+(s===tr?-5:0);
+        if(i===0){let top=-1;for(let q=12;q>=0;q--)if(all&(1<<q)){top=q;break}sc=(H[seat][s]|H[seat^2][s])&(1<<top)?(r===top?50:-r):10-r+(s===tr?-5:0)} // uitkomen: eigen topkaart eerst, anders laag
         else{const beats=s===cs[wi]?r>cr[wi]:(s===tr&&cs[wi]!==tr);
           sc=pw?-r-(s===tr?30:0):beats?60-r-(s===tr&&cs[0]!==tr?15:0):-r-(s===tr?30:0)}
         out.push(s*16+r,sc)}
@@ -488,11 +488,13 @@ function ddSolver(hands,tr){
       for(let rr=0;rr<13;rr++){const b=1<<rr;if(all&b){if(H[0][s]&b)c0|=bit;else if(H[1][s]&b)c1|=bit;else if(H[2][s]&b)c2|=bit;else c3|=bit;bit<<=1}}
       k+=String.fromCharCode(c0,c1,c2,c3);
     }
-    const e=DDF.tt?TT.get(k):null;
-    if(e){if(ns+e[0]>=target)return true;if(ns+e[1]<target)return false}
+    // tabel met grenzen als één getal (ondergrens*32 + bovengrens+1): zuinig met geheugen
+    const e=DDF.tt?TT.get(k):undefined;
+    let lo=0,hi=r;if(e!==undefined){lo=e>>5;hi=(e&31)-1;if(ns+lo>=target)return true;if(ns+hi<target)return false}
     const res=play(0,lead,ns),need=target-ns;
-    if(e){if(res)e[0]=Math.max(e[0],need);else e[1]=Math.min(e[1],need-1)}
-    else TT.set(k,res?[need,r]:[0,need-1]);
+    if(res)lo=Math.max(lo,need);else hi=Math.min(hi,need-1);
+    if(e===undefined&&TT.size>1500000)TT.clear(); // noodrem
+    if(DDF.tt)TT.set(k,(lo<<5)|(hi+1));
     return res;
   }
   function play(i,lead,ns){
@@ -578,10 +580,30 @@ function candidates(seat){
   }
   return out;
 }
-let simRun=0;
+let simRun=0,simPool=null,simPend=null,simAbort=null;
+// vaste pool van rekenhulpen (Web Workers): blijft bestaan tussen berekeningen, wordt bij afbreken vervangen
+function getPool(){
+  if(simPool)return simPool;
+  try{
+    const src=`const DDF=${JSON.stringify(DDF)};${ddSolver.toString()};
+onmessage=e=>{const {id,hands,tr,trick,cand,need}=e.data;const mk=ddSolver(hands,tr);postMessage({id,ok:cand.map(c=>mk([...trick,c],need))})};`;
+    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));
+    const ws=[];for(let k=0;k<n;k++)ws.push(new Worker(url));
+    URL.revokeObjectURL(url);
+    simPool={ws,busy:new Set()};
+  }catch(e){simPool=null}
+  return simPool;
+}
+function killPool(){if(simPool){simPool.ws.forEach(w=>w.terminate());simPool=null}}
+const SIM_MS=6000,SIM_MIN=16; // tijdslimiet: na 6 s stoppen als er minstens 16 verdelingen zijn (na 25 s: minstens 8)
 function simulate(n,onProgress){
   const run=++simRun;
-  return new Promise(resolve=>{
+  if(simAbort)simAbort(); // vorige berekening geeft 'gestopt' terug
+  if(simPend&&simPend.size)killPool(); // en haar hulpen worden vervangen
+  return new Promise(res0=>{
+    let settled=false;const resolve=v=>{if(settled)return;settled=true;if(simAbort===abort)simAbort=null;res0(v)};
+    const abort=()=>resolve(null);simAbort=abort;
     const seat=S.turn,cand=candidates(seat),tr=trump(),need=6+S.contract.level-S.ns;
     const made=cand.map(()=>0);let done=0,skipped=0,fit=0;
     // statistiek over de getrokken verdelingen: lengte van West in de uitkomstkleur, en waar de ontbrekende plaatjes zitten
@@ -592,25 +614,57 @@ function simulate(n,onProgress){
     const wLen={},honW=hon.map(()=>0),trW={};let hW=0,hE=0;
     const ePl=[];for(const t of [...S.tricks.map(t=>t.cards),S.trick])for(const p of t)if(p.seat===1)ePl.push(p.card);
     const rnd=rng((S.seed||1)*7919+S.tricks.length*131+S.trick.length*17+seat);
-    const step=()=>{
-      if(run!==simRun)return resolve(null);
-      const t0=performance.now();
-      while(done<n&&performance.now()-t0<40){
-        const ew=sampleEW(rnd);done++;
-        if(!ew){skipped++;continue}
-        if(ew[2])fit++;
-        if(ls!==null){const k=[...ew[1],...wPlayed].filter(c=>suit(c)===ls).length;wLen[k]=(wLen[k]||0)+1}
-        hon.forEach((c,i)=>{if(ew[1].includes(c))honW[i]++});
-        hW+=hcp([...ew[1],...wPlayed]);hE+=hcp([...ew[0],...ePl]);
-        if(tr>=0){const k=ew[1].filter(c=>suit(c)===tr).length+'-'+ew[0].filter(c=>suit(c)===tr).length;trW[k]=(trW[k]||0)+1}
-        const mk=ddSolver([S.hands[0],ew[0],S.hands[2],ew[1]],tr);
-        cand.forEach((c,i)=>{if(mk([...S.trick,{seat,card:c}],need))made[i]++});
-      }
-      onProgress&&onProgress(done,n);
-      if(done<n)setTimeout(step,0);
-      else{const tot=n-skipped;resolve({seat,need,n:tot,fit,ls,wLen,trW,hW:tot?Math.round(10*hW/tot)/10:0,hE:tot?Math.round(10*hE/tot)/10:0,hon:hon.map((c,i)=>({card:c,west:tot?Math.round(100*honW[i]/tot):0})),res:cand.map((c,i)=>({card:c,pct:tot?Math.round(100*made[i]/tot):0})).sort((a,b)=>b.pct-a.pct||a.card-b.card)})}
+    const t0=performance.now();let solved=0,sent=0,id=0;const pend=new Map();simPend=pend;
+    const finish=()=>{const tot=solved;resolve({seat,need,n:tot,fit,ls,wLen,trW,hW:tot?Math.round(10*hW/tot)/10:0,hE:tot?Math.round(10*hE/tot)/10:0,hon:hon.map((c,i)=>({card:c,west:tot?Math.round(100*honW[i]/tot):0})),res:cand.map((c,i)=>({card:c,pct:tot?Math.round(100*made[i]/tot):0})).sort((a,b)=>b.pct-a.pct||a.card-b.card)})};
+    const timeUp=()=>{const t=performance.now()-t0;return (t>SIM_MS&&solved>=SIM_MIN)||(t>25000&&solved>=8)};
+    // één verdeling trekken en de statistiek bijwerken; geeft de handen voor de solver terug of null
+    const draw=()=>{
+      const ew=sampleEW(rnd);done++;
+      if(!ew){skipped++;return null}
+      if(ew[2])fit++;
+      if(ls!==null){const k=[...ew[1],...wPlayed].filter(c=>suit(c)===ls).length;wLen[k]=(wLen[k]||0)+1}
+      hon.forEach((c,i)=>{if(ew[1].includes(c))honW[i]++});
+      hW+=hcp([...ew[1],...wPlayed]);hE+=hcp([...ew[0],...ePl]);
+      if(tr>=0){const k=ew[1].filter(c=>suit(c)===tr).length+'-'+ew[0].filter(c=>suit(c)===tr).length;trW[k]=(trW[k]||0)+1}
+      return [S.hands[0],ew[0],S.hands[2],ew[1]];
     };
-    setTimeout(step,0);
+    const trick=[...S.trick],cmv=cand.map(c=>({seat,card:c}));
+    const pool=getPool();
+    if(pool){
+      const feed=w=>{
+        if(run!==simRun)return resolve(null);
+        if(done>=n||timeUp()){if(!pend.size)finish();return}
+        let hands=null;while(!hands&&done<n)hands=draw();
+        if(!hands){if(!pend.size)finish();return}
+        const k=++id;pend.set(k,w);sent++;
+        w.postMessage({id:k,hands,tr,trick,cand:cmv,need});
+      };
+      pool.ws.forEach(w=>{
+        w.onmessage=e=>{if(run!==simRun||!pend.has(e.data.id))return;
+          pend.delete(e.data.id);solved++;e.data.ok.forEach((v,i)=>{if(v)made[i]++});
+          onProgress&&onProgress(Math.max(done,solved),n);
+          if(timeUp()){if(pend.size){pend.clear();killPool()}finish();return}
+          feed(w)};
+        w.onerror=ev=>{ev.preventDefault&&ev.preventDefault();killPool();if(run===simRun)mainLoop()};
+      });
+      pool.ws.forEach(feed);
+      return;
+    }
+    mainLoop();
+    function mainLoop(){
+      const step=()=>{
+        if(run!==simRun)return resolve(null);
+        const ts=performance.now();
+        while(done<n&&!timeUp()&&performance.now()-ts<40){
+          const hands=draw();if(!hands)continue;
+          const mk=ddSolver(hands,tr);
+          cmv.forEach((c,i)=>{if(mk([...trick,c],need))made[i]++});solved++;
+        }
+        onProgress&&onProgress(done,n);
+        if(done<n&&!timeUp())setTimeout(step,0);else finish();
+      };
+      setTimeout(step,0);
+    }
   });
 }
 
@@ -3405,7 +3459,7 @@ function runSim(show){
   const key=posKey();
   if(lastSim&&lastSim.key===key){if(show)showSim(lastSim.r);return Promise.resolve(lastSim.r)}
   let it=null;
-  if(show)it=feedItem(`Kansen voor ${SEAT[S.turn]} (100 verdelingen)`,'Rekenen… 0%');
+  if(show)it=feedItem(`Kansen voor ${SEAT[S.turn]} (tot 100 verdelingen)`,'Rekenen… 0%');
   if(lastSim&&lastSim.key===key+'…'){
     return lastSim.p.then(r=>{if(it){it.li.remove();if(r)showSim(r)}return r});
   }
