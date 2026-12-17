@@ -776,7 +776,12 @@ function penOpts(st,seat){
     if(/^beschermend/.test(d)&&t<4&&me.length&&me[me.length-1].c===PASS)R.push({c:PASS,min:10,len:ln(t,5),d:'strafpas: het beschermende doublet wordt een strafdoublet'});
     if(/straf/.test(d)){
       if(t===4)R.push({c:PASS,d:'pas: partner doubleerde voor straf'});
-      else R.push({c:PASS,test:(h,L)=>L[t]>=2,d:'pas: het contract gaat down'});
+      else{ // B5C 16.4: pas als het contract down gaat; anders goedkoopste SA of een nieuwe 4+-kaart (geen overwaarde)
+        R.push({c:PASS,test:(h,L,p)=>L[t]>=2||p>=8,d:'pas: het contract gaat down'});
+        for(const x of [0,1,2,3])if(x!==t){const l=cheapest(st,x);if(l<=3)R.push({c:BID(l,x),len:ln(x,5),d:`5+ ${SU[x]}: het contract gaat niet zeker down`})}
+        if(cheapest(st,4)<=3)R.push({c:BID(cheapest(st,4),4),d:'het contract gaat niet zeker down'});
+        R.push({c:PASS,d:'pas'});
+      }
     }
     return R;
   }
