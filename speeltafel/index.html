@@ -3114,6 +3114,7 @@ function ctxOpts(st,seat){
   if(st.opener===seat&&bS(st.openBid)<4&&his.length===0&&mine.length===1&&!us({seat:st.lastBy})&&theirs.length){
     const o=bS(st.openBid),os=[...oppSuits],un2=[0,1,2,3].filter(s=>!oppSuits.has(s)&&s!==o);
     if(o<4)R.push({c:BID(cheapest(st,o),o),len:ln(o,6),min:16,test:()=>cheapest(st,o)<=3&&!st.dbl,d:`6+ ${SU[o]}, extra kracht`});
+    if(o<4)R.push({c:BID(cheapest(st,o),o),len:ln(o,7),min:12,test:h=>cheapest(st,o)>=3&&cheapest(st,o)<=4&&bS(st.last)<4&&!st.dbl&&h.filter(c=>Math.floor(c/13)===o&&c%13>=10).length>=2,d:`sterke 7+-kaart ${SU[o]}: concurreert`});
     R.push({c:DBL,min:16,test:(h,L)=>!st.dbl&&un2.some(s=>L[s]>=4)&&os.length>=1,d:'doublet: extra kracht, lengte in de ongeboden kleur(en)'});
     if(o<4)R.push({c:BID(cheapest(st,o),o),len:ln(o,6),test:()=>cheapest(st,o)<=2&&!st.dbl,d:`6+ ${SU[o]}`});
     R.push({c:BID(cheapest(st,4),4),min:18,max:19,test:h=>cheapest(st,4)<=2&&os.every(s=>stopper(h,s)),d:'18-19 met stop'},{c:PASS,d:'geen extra: pas'});
