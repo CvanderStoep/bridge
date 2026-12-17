@@ -1151,8 +1151,14 @@ function options(st,seat){
   // 6c. opener na transfer en een SA-bod van partner (B5C 3.4)
   if(st.opener===seat&&st.openBid===BID(1,4)&&mine.length===2&&his.length===2&&st.lastBy===pa&&quiet&&(his[0].c===BID(2,2)||his[0].c===BID(2,1))){
     const M=his[0].c===BID(2,2)?1:0,b=his[1].c;
-    if(b===BID(2,4))return [{c:BID(4,M),min:17,len:ln(M,3),d:'fit, maximum'},{c:BID(3,M),len:ln(M,3),d:'fit, minimum'},{c:BID(3,4),min:16,d:'geen fit, maximum'},{c:PASS,d:'geen fit, minimum'}];
-    if(b===BID(3,4))return [{c:BID(4,M),len:ln(M,3),d:`fit: speelt in ${SU[M]}`},{c:PASS,d:'geen fit'}];
+    if(b===BID(2,4))return [{c:BID(4,M),min:17,sup:M,len:ln(M,3),d:'fit, maximum (17+ fitpunten)'},{c:BID(3,M),len:ln(M,3),d:'fit, minimum (15-16 fitpunten)'},{c:BID(3,4),min:16,d:'geen fit, maximum'},{c:PASS,d:'geen fit, minimum'}];
+    if(b===BID(3,4)){const side=[3,2,1].filter(x=>x!==M&&BID(4,x)<BID(4,M));
+      return [...side.map(x=>({c:BID(4,x),min:17,sup:M,len:ln(M,3),test:h=>ctrl(h,x)&&side.every(y=>y<=x||!ctrl(h,y)),d:`advance cue: fit in ${SU[M]}, 17+ fitpunten, controle in ${SU[x]}, slempoging`,force:1})),{c:BID(4,M),len:ln(M,3),d:`fit: speelt in ${SU[M]}`},{c:PASS,d:'geen fit'}];}
+  }
+  // 6d. opener na 1SA-transfer-2M-3SA-4x(advance cue)-antwoord (B5C 3.4)
+  if(st.opener===seat&&st.openBid===BID(1,4)&&mine.length===3&&his.length===3&&st.lastBy===pa&&quiet&&(his[0].c===BID(2,2)||his[0].c===BID(2,1))&&his[1].c===BID(3,4)&&bL(mine[2].c)===4&&bS(mine[2].c)<=3){
+    const M=his[0].c===BID(2,2)?1:0,r=his[2].c;
+    if(r!==BID(4,M)&&r!==BID(4,4))return [{c:BID(4,4),min:17,sup:M,d:`RKCB met ${SU[M]} als troef`},{c:BID(4,M),d:'geen slem: speelt de manche'}];
   }
 
   // 7. tweede bod van de partner van 1SA/2SA na Stayman of transfer (B5C 3.3, 3.4, 9.1.3)
@@ -1198,10 +1204,11 @@ function options(st,seat){
         {c:PASS,max:6,test:(h,L)=>L[M]===5&&(L[2]>=5||L[3]>=5),d:'zwak, speelt deelscore'},
         {c:BID(3,M),min:7,max:8,test:(h,L)=>L[M]===5&&(L[2]>=5||L[3]>=5),d:`invitatie: 5 ${SU[M]} en een lage vijfkaart`},
         ...[2,3].map(s=>({c:BID(3,s),min:9,len:ln(s,5),test:(h,L)=>L[M]===5,d:`5 ${SU[M]} en 5+ ${SU[s]}, mancheforcing`,force:1})),
-        {c:PASS,max:7,d:'zwak, speelt deelscore'},
+        {c:PASS,max:7,test:(h,L)=>L[M]<6,d:'zwak, speelt deelscore'},
+        {c:PASS,sup:M,max:7,len:ln(M,6),d:`zwak: 6+ ${SU[M]}, 0-7 fitpunten`},
         ...[0,1,2,3].filter(s=>s!==M).map(s=>({c:BID(cheapest(st,s)+1,s),min:14,len:ln(M,6),test:(h,L)=>L[s]<=1&&cheapest(st,s)+1<=4&&BID(cheapest(st,s)+1,s)<BID(4,M),d:`auto-splinter: 6+ ${SU[M]}, kort in ${SU[s]}`,force:1})),
-        {c:BID(4,M),min:10,max:16,len:ln(M,6),d:`manche: 6+ ${SU[M]}`},
-        {c:BID(3,M),min:8,max:9,len:ln(M,6),d:`invitatie: 6+ ${SU[M]}`},
+        {c:BID(4,M),min:10,sup:M,len:ln(M,6),test:(h,L,p)=>p<=16,d:`manche: 6+ ${SU[M]}, 10+ fitpunten`},
+        {c:BID(3,M),min:8,max:9,sup:M,len:ln(M,6),d:`invitatie: 6+ ${SU[M]}, 8-9 fitpunten`},
         {c:BID(cheapest(st,o),o),min:8,len:ln(o,4),test:(h,L,p)=>p>=9||L[o]>=5,d:`4+ ${SU[o]}, mancheforcing`,force:1},
         ...[3,2].map(s=>({c:BID(3,s),min:12,len:ln(s,4),d:`4+ ${SU[s]}, 12+ punten, mancheforcing`,force:1})),
         {c:BID(4,4),min:17,d:'azen vragen'},
@@ -1222,6 +1229,11 @@ function options(st,seat){
     if(k===1&&my===BID(2,0)&&a===BID(3,3))return [{c:BID(3,2),len:ln(2,6),d:'speelt 3♦'},{c:PASS,len:ln(3,6),d:'speelt 3♣'}];
   }
 
+  // 7c. antwoorder na 1SA-transfer-2M-3SA-4x(advance cue van de opener) (B5C 3.4)
+  if(st.opener===pa&&st.openBid===BID(1,4)&&mine.length===2&&(mine[0].c===BID(2,2)||mine[0].c===BID(2,1))&&mine[1].c===BID(3,4)&&his.length===3&&st.lastBy===pa&&quiet&&bL(his[2].c)===4&&bS(his[2].c)<=3){
+    const M=mine[0].c===BID(2,2)?1:0,b=his[2].c;
+    return [...[3,2,1,0].filter(x=>x!==M&&BID(4,x)>b&&BID(4,x)<BID(4,M)).map(x=>({c:BID(4,x),min:12,test:h=>ctrl(h,x),d:`controlebod in ${SU[x]}: slaminteresse`,force:1})),{c:BID(4,4),min:15,d:`RKCB met ${SU[M]} als troef`},{c:BID(4,M),d:'geen slaminteresse: speelt de manche'}];
+  }
   // 7a. antwoorder na 1SA-2♣-3M-4m(advance cue)-antwoord
   if(st.opener===pa&&st.openBid===BID(1,4)&&mine.length===2&&mine[0].c===BID(2,3)&&(mine[1].c===BID(4,3)||mine[1].c===BID(4,2))&&his.length===3&&st.lastBy===pa&&quiet){
     const N=bS(his[1].c),r=his[2].c;
