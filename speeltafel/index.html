@@ -2026,6 +2026,7 @@ function compResp(st,seat,m,oppSuits){
   const ol=bL(st.last),lvl1=ol===1;
   const nsMin=ls=>ls===1?6:ls===2?10:12,nsLen=x=>cheapest(st,x)===1?(lvl1&&x===0&&ts===1?5:4):5;
   // B5C 17.1: eerst een eigen 5+-kaart hoge kleur als je sterk genoeg bent, anders het negatieve doublet
+  for(const x of [0,1,2,3])if(x!==m&&!oppSuits.has(x)){const lj=cheapest(st,x)+1;if(lj<=3)O.push({c:BID(lj,x),min:13,len:ln(x,6),test:h=>sQual(h,x)>=6,d:`sprong in nieuwe kleur: 6+ ${SU[x]}, 13+ punten, mancheforcing`,force:1})} // B5C 15.2
   const both44=L=>lvl1&&m>=2&&[0,1].every(x=>!oppSuits.has(x))&&L[0]===4&&L[1]===4;
   for(const x of [0,1])if(x!==m&&!oppSuits.has(x)){const ls=cheapest(st,x);if(ls<=3)O.push({c:BID(ls,x),min:nsMin(ls),len:ln(x,nsLen(x)),test:(h,L)=>!both44(L),d:`nieuwe kleur: ${nsLen(x)}+ ${SU[x]}, ${nsMin(ls)}+ punten`,force:1})}
   if(st.dbl!==1&&ts<4&&ts!==m&&st.last<=BID(3,0)){ // negatief doublet (B5C 17.1)
