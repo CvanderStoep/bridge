@@ -910,6 +910,61 @@ function options(st,seat){
         return O5;
       }
     }
+    if((ob===BID(1,4)||ob===BID(2,4))&&(inter||st.dbl===1&&side(st.dblBy)!==side(seat))&&!st.virt){ // B5C 18.1, 18.3: tussenbod op onze SA-opening, Stayman en transfers vervallen
+      const R=[],lt=st.last,t=bS(lt),tl=bL(lt),k=bL(ob),fl=O=>O.filter(x=>x.c<0||x.c>st.last);
+      const umj=[0,1].filter(x=>!oppSuits.has(x)),mp=(h,L,p)=>p+(L[2]>=5||L[3]>=5?1:0);
+      const longest=L=>Math.max(...L);
+      if(lt===ob){ // 1SA-(doublet)
+        R.push({c:RDBL,min:8,test:(h,L)=>isBal(L),d:'redoublet: 8+ punten, gelijkmatig'});
+        for(const x of [0,1])R.push({c:BID(4,x),min:8,len:ln(x,6),test:h=>PT(h)>=5,d:`6+ ${SU[x]}, 8+ punten: manche`});
+        for(const x of [2,3])R.push({c:BID(3,x),min:8,len:ln(x,6),test:h=>PT(h)>=6,d:`6+ ${SU[x]}, 8+ punten, geschikt om zelf te spelen`,force:1});
+        for(const x of [0,1,2,3])R.push({c:BID(2,x),max:7,len:ln(x,5),test:(h,L)=>L[x]===longest(L),d:`vlucht: 5+ ${SU[x]}, 0-7 punten, eindbod`});
+        R.push({c:PASS,d:'geen 5-kaart: pas'});
+        return R;
+      }
+      if(k===2&&t<4&&tl===3){ // 2SA-(3X): elk bod is mancheforcing
+        if(t>=2&&cheapest(st,t)<=4)R.push({c:BID(4,t),min:5,len:[5,5,0,0],d:'cuebid: beide hoge kleuren (5-5), mancheforcing',force:1});
+        for(const x of [0,1])if(!oppSuits.has(x)&&cheapest(st,x)===3)R.push({c:BID(3,x),min:3,len:ln(x,5),d:`5+ ${SU[x]}, mancheforcing`,force:1});
+        R.push({c:DBL,min:3,test:(h,L)=>umj.some(x=>L[x]>=4&&(t!==1||L[x]===4)),d:`negatief doublet: 4-kaart ${umj.map(x=>SU[x]).join('/')}`,force:1});
+        R.push({c:BID(3,4),min:3,test:h=>stopper(h,t),d:`stop in ${SU[t]}`});
+        R.push({c:BID(3,4),min:6,d:'3SA op de gok (geen stop, partner heeft er misschien een)'});
+        R.push({c:PASS,d:'zwak: pas'});
+        return fl(R);
+      }
+      if(k===1&&lt===BID(2,3)&&st.calls.find(x=>x.c===lt)?.e?.d?.startsWith('Landy')){ // 1SA-(Landy 2♣)
+        R.push({c:BID(2,2),min:4,max:7,len:ln(2,5),d:'5+ ♦, 4-7 punten, eindbod'});
+        R.push({c:DBL,min:6,test:(h,L)=>L[0]>=4||L[1]>=4,d:'doublet: 4+ ♥ of ♠, voorstel om voor straf te spelen'});
+        R.push({c:BID(3,4),min:10,test:h=>stopper(h,0)&&stopper(h,1),d:'10+ punten, stops in beide hoge kleuren'});
+        for(const x of [1,0])R.push({c:BID(2,x),min:9,test:h=>stopper(h,x)&&!stopper(h,1-x),d:`stop in ${SU[x]}, niet in ${SU[1-x]}; 9+ punten, mancheforcing`,force:1});
+        R.push({c:BID(2,4),min:8,max:9,d:'8-9 punten, invitatie'});
+        R.push({c:BID(3,3),min:6,max:9,len:ln(3,6),d:'6+ ♣, 6-9 punten'});
+        R.push({c:PASS,d:'geen geschikt bod'});
+        return fl(R);
+      }
+      if(k===1&&t<4&&tl===2){ // 1SA-(2♦/♥/♠)
+        for(const x of [0,1])if(!oppSuits.has(x)&&cheapest(st,x)===2)R.push({c:BID(2,x),min:4,max:9,sup:x,len:ln(x,5),d:`5+ ${SU[x]}, 4-9 fitpunten, eindbod`});
+        for(const x of [0,1])if(!oppSuits.has(x))R.push({c:BID(4,x),min:10,sup:x,len:ln(x,6),d:`6+ ${SU[x]}, 10+ fitpunten: manche`});
+        for(const x of [0,1])if(!oppSuits.has(x))R.push({c:BID(3,x),min:10,sup:x,len:ln(x,5),mx:[x===0?5:13,x===1?5:13,13,13],d:`precies 5 ${SU[x]}, 10+ fitpunten, mancheforcing`,force:1});
+        const two=umj.length===2;
+        R.push({c:DBL,test:(h,L,p)=>two?(L[0]>=4&&L[1]>=4&&p>=6)||((L[0]>=4||L[1]>=4)&&p>=8):(L[umj[0]]===4&&p>=6)||(t===0&&L[1]>=5&&p>=6&&p<=9),d:two?'negatief doublet: 4-kaart(en) in ♥/♠ (met één 4-kaart 8+)':`negatief doublet: 4 ${SU[umj[0]]}${t===0?' (of 5-6 ♥ met 6-9 fitpunten)':''}, 6+`});
+        for(const x of [2,3])if(!oppSuits.has(x)&&cheapest(st,x)===3)R.push({c:BID(3,x),min:6,max:9,len:ln(x,6),d:`6+ ${SU[x]}, 6-9 punten`});
+        R.push({c:BID(3,4),test:(h,L,p)=>mp(h,L,p)>=10&&stopper(h,t),d:`10+ punten, stop in ${SU[t]}`});
+        R.push({c:BID(3,t),test:(h,L,p)=>mp(h,L,p)>=10,d:`cuebid: 10+ punten, vraagt naar een stop in ${SU[t]}`,force:1});
+        R.push({c:BID(2,4),test:(h,L,p)=>mp(h,L,p)>=8&&mp(h,L,p)<=9,d:'8-9 punten, invitatie (stop niet nodig)'});
+        R.push({c:PASS,d:'geen geschikt bod'});
+        return fl(R);
+      }
+      if(k===1&&t<4&&tl===3){ // 1SA-(3X)
+        if(t===3)R.push({c:BID(3,2),min:8,max:10,sup:2,len:ln(2,6),d:'6+ ♦, 8-10 fitpunten'});
+        for(const x of [0,1])if(!oppSuits.has(x)&&cheapest(st,x)===3)R.push({c:BID(3,x),min:6,max:9,sup:x,len:ln(x,5),d:`5+ ${SU[x]}, 6-9 fitpunten`});
+        if(t>=2)R.push({c:BID(4,t),min:10,len:[5,5,0,0],d:'cuebid: beide hoge kleuren, 10+ fitpunten, mancheforcing',force:1});
+        for(const x of [0,1])if(!oppSuits.has(x))R.push({c:BID(4,x),min:10,len:ln(x,6),d:`6+ ${SU[x]}: manche`});
+        R.push({c:DBL,min:8,test:(h,L)=>umj.some(x=>L[x]>=4),d:`negatief doublet: 4-kaart ${umj.map(x=>SU[x]).join('/')}, 8+`});
+        R.push({c:BID(3,4),test:(h,L,p)=>mp(h,L,p)>=8&&stopper(h,t),d:`8+ punten, stop in ${SU[t]}`});
+        R.push({c:PASS,d:'geen geschikt bod'});
+        return fl(R);
+      }
+    }
     if(ob===BID(1,4)&&!inter){
       const xfer=M=>(h,L,p)=>{const o=1-M;if(L[M]<5)return false;
         if(L[o]>L[M]||(L[o]===L[M]&&M===1))return false;
@@ -1056,6 +1111,29 @@ function options(st,seat){
       O6.push({c:PASS,d:caseP?`lengte en kracht in ${SU[t]}`:'geen geschikt ander bod'});
       return O6;
     }
+  }
+  // 6z. SA-opener na een tussenbod op Stayman of een transfer (B5C 18.2, 18.3)
+  if(st.opener===seat&&(st.openBid===BID(1,4)||st.openBid===BID(2,4))&&mine.length===1&&his.length===1&&st.lastBy===rho&&st.last>his[0].c&&bS(st.last)<4){
+    const k=bL(st.openBid),r=his[0].c,t=bS(st.last),R=[];
+    const pen=(h,L)=>L[t]>=4&&bySuit(h,t).filter(c=>rank(c)>=9).length>=2;
+    if(r===BID(k+1,3)){ // Stayman
+      if(t===2&&k===1){
+        R.push({c:BID(3,2),len:[4,4,0,0],d:'4-kaart in ♥ én ♠'});
+        for(const x of [1,0])R.push({c:BID(3,x),len:ln(x,5),d:`5 ${SU[x]}`},{c:BID(2,x),len:ln(x,4),d:`4 ${SU[x]}`});
+        R.push({c:DBL,test:pen,d:'strafdoublet'},{c:PASS,d:'geen hoge 4-kaart'});
+      }else if(t<2){const o=1-t;
+        if(k===1)R.push({c:DBL,len:ln(o,4),mx:[o===0?4:13,o===1?4:13,13,13],d:`4 ${SU[o]} (negatief doublet)`});
+        else R.push({c:DBL,test:pen,d:'strafdoublet'});
+        R.push({c:BID(cheapest(st,o),o),len:ln(o,k===1?5:4),d:`${k===1?5:4}+ ${SU[o]}`});
+        R.push({c:PASS,d:`geen 4-kaart ${SU[o]}`});
+      }else{R.push({c:DBL,test:pen,d:'strafdoublet'});for(const x of [1,0])R.push({c:BID(cheapest(st,x),x),len:ln(x,4),test:()=>cheapest(st,x)<=k+2,d:`4 ${SU[x]}`});R.push({c:PASS,d:'geen geschikt bod'})}
+    }else if(r===BID(k+1,2)||r===BID(k+1,1)){ // transfer
+      const M=r===BID(k+1,2)?1:0;
+      R.push({c:DBL,test:pen,d:'strafdoublet'});
+      if(t!==M&&cheapest(st,M)<=k+2)R.push({c:BID(cheapest(st,M),M),len:ln(M,3),d:`fit: 3+ ${SU[M]}`});
+      R.push({c:PASS,d:`geen fit in ${SU[M]}`});
+    }
+    if(R.length)return R.filter(x=>x.c<0||x.c>st.last);
   }
   // 6y. tweede bijbod na een eigen negatief doublet (B5C 17.3)
   if(st.opener===pa&&mine.length===1&&mine[0].c===DBL&&mine[0].e&&mine[0].e.neg&&his.length===2&&st.calls.filter(x=>x.seat===rho).pop()?.c===PASS){
