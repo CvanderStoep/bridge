@@ -747,6 +747,7 @@ const lastNP=(st,seat)=>{const a=nonPass(st,seat);return a.length?a[a.length-1]:
 function rkcTrump(st,asker){ // troefkleur bij 4SA (B5C 8.6): eerste fit; anders 6+-kaart of transfer; anders partners laatste echte kleurbod; anders geen
   const t0=agreed(st,asker);if(t0>=0)return t0;
   const pa=(asker+2)%4,i=st.calls.map(x=>x.seat===asker&&x.c===BID(4,4)).lastIndexOf(true),pre=i>=0?st.calls.slice(0,i):st.calls;
+  if(i>=0&&st.calls[i].e&&st.calls[i].e.rk!=null)return st.calls[i].e.rk; // 4SA dat zelf de troefkleur noemt
   const ours=pre.filter(x=>side(x.seat)===side(asker)&&x.c>=0&&x.e&&x.e.len);
   for(const x of ours){const s=x.e.len.findIndex(n=>n>=6);if(s>=0)return s}
   const lastOf=w=>pre.filter(x=>x.seat===w&&x.c>=0).pop();
@@ -916,7 +917,7 @@ function options0(st,seat){
   {const hl=his[his.length-1];
   if(quiet&&hl&&st.lastBy===pa&&hl.c===st.last&&hl.c>=BID(4,1)&&hl.c<=BID(5,3)&&bS(hl.c)<4&&hl.c===BID(gameLv(bS(hl.c)),bS(hl.c))&&mine.length>=1&&mine.some(x=>x.c>=0&&bS(x.c)===bS(hl.c))&&!st.calls.some(x=>x.c===BID(4,4))&&st.calls.filter(x=>side(x.seat)===side(seat)&&x.c>=0).length>=4){
     const t=bS(hl.c),pm=st.K[pa].min||12;
-    return [{c:BID(4,4),min:Math.max(14,33-pm),sup:t,d:`RKCB met ${SU[t]} als troef: samen 33+ fitpunten`},{c:PASS,d:'geen slem: speelt de manche'}];
+    return [{c:BID(4,4),min:Math.max(14,33-pm),sup:t,rk:t,d:`RKCB met ${SU[t]} als troef: samen 33+ fitpunten`},{c:PASS,d:'geen slem: speelt de manche'}];
   }}
   // 5. antwoord op de opening van partner (B5C H3, H4, H9)
   const lightResp=(m)=>{ // B5C 4.4: één in een nieuwe kleur met 4-5 HP, 1SA met 5 HP en 4+ speelslagen
@@ -1154,7 +1155,7 @@ function options0(st,seat){
     if(x>=2&&x!==o&&x!==y)R.push({c:BID(3,4),test:h=>unb.every(z=>stopper(h,z)),d:'stops in de ongeboden kleur(en): 3SA'});
     if(x!==o)R.push({c:BID(3,4),test:h=>unb.every(z=>stopper(h,z))&&o>=2,d:'stops in de ongeboden kleur(en): 3SA'});
     if(o<2)R.push({c:BID(4,o),d:`${SU[o]}-manche`});else R.push({c:BID(3,4),test:h=>unb.every(z=>stopper(h,z)),d:'3SA'},{c:BID(5,o),d:`${SU[o]}-manche`});
-    if(x===o)R.push({c:BID(4,4),min:17,sup:o,d:`RKCB met ${SU[o]} als troef`},{c:BID(4,o),d:'manche'});
+    if(x===o)R.push({c:BID(4,4),min:17,sup:o,rk:o,d:`RKCB met ${SU[o]} als troef`},{c:BID(4,o),d:'manche'});
     return R.filter(z=>z.c>st.last);
   }
   // 6q. 2♣-opener na een positief antwoord (B5C 9.2.3): mancheforcing, eerst de hand omschrijven; slem is vaak mogelijk
@@ -1666,8 +1667,8 @@ function options0(st,seat){
   // 7x. 2♣-opener na 2♣-positief-kleur-3SA/steun: eigen lange kleur of slem
   if(st.opener===seat&&st.openBid===BID(2,3)&&mine.length===2&&his.length===2&&his[0].c!==BID(2,2)&&quiet&&st.lastBy===pa&&bS(mine[1].c)<4){
     const y=bS(mine[1].c),a=his[1].c;
-    if(a===BID(3,4))return [{c:BID(4,4),min:21,len:ln(y,7),sup:y,d:`RKCB met ${SU[y]} als troef`},{c:BID(gameLv(y),y),len:ln(y,6),d:`6+ ${SU[y]}: manche in de kleur`},{c:PASS,d:'speelt 3SA'}];
-    if(bS(a)===y)return [{c:BID(4,4),min:20,sup:y,d:`RKCB met ${SU[y]} als troef: slem in zicht`},{c:PASS,test:()=>a>=BID(gameLv(y),y),d:'manche bereikt'},{c:BID(gameLv(y),y),d:'manche'}].filter(z=>z.c<0||z.c>st.last);
+    if(a===BID(3,4))return [{c:BID(4,4),len:ln(y,7),rk:y,d:`RKCB met ${SU[y]} als troef: 7+-kaart en partner heeft 8+`},{c:BID(gameLv(y),y),len:ln(y,6),d:`6+ ${SU[y]}: manche in de kleur`},{c:PASS,d:'speelt 3SA'}];
+    if(bS(a)===y)return [{c:BID(4,4),min:20,sup:y,rk:y,d:`RKCB met ${SU[y]} als troef: slem in zicht`},{c:PASS,test:()=>a>=BID(gameLv(y),y),d:'manche bereikt'},{c:BID(gameLv(y),y),d:'manche'}].filter(z=>z.c<0||z.c>st.last);
   }
   // 7q. na 2♣-2♦-3SA (25-27): Stayman met aangepast antwoordschema en transfers op vierniveau (B5C 9.2.3)
   if(st.openBid===BID(2,3)&&quiet&&st.lastBy===pa){
