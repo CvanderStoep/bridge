@@ -885,6 +885,12 @@ function options(st,seat){
   if(his.some(x=>x.c===BID(4,4))&&mine.length&&mine[mine.length-1].c>=BID(5,3)&&mine[mine.length-1].c<=BID(5,0)&&st.lastBy===pa)return [{c:PASS,d:'de vrager beslist'}];
 
   // 5. antwoord op de opening van partner (B5C H3, H4, H9)
+  const lightResp=(m)=>{ // B5C 4.4: één in een nieuwe kleur met 4-5 HP, 1SA met 5 HP en 4+ speelslagen
+    const sideA=(h,s)=>[0,1,2,3].some(x=>x!==s&&h.includes(x*13+12)),mfit=(h,L)=>m>=2&&L[m]>=(m===3?5:4);
+    const ok=(h,L,p,s)=>p===5?(L[s]>=6||L[s]===5&&(sQual(h,s)>=8||sideA(h,s))||L[s]>=4&&mfit(h,L)&&p+sPts(h,L,m)>=6):p===4&&(L[s]>=6&&sQual(h,s)>=9||L[s]===5&&sQual(h,s)>=9&&mfit(h,L));
+    const O=[0,1,2,3].filter(s=>s!==m&&BID(1,s)>st.openBid).map(s=>({c:BID(1,s),test:(h,L,p)=>ok(h,L,p,s)&&[0,1,2,3].every(x=>x===s||x===m||BID(1,x)<st.openBid||!ok(h,L,p,x)||L[x]<L[s]||L[x]===L[s]&&x>s),d:`4+ ${SU[s]}, licht (4-5 punten, compensatie in lengte/kwaliteit)`,force:1}));
+    O.push({c:BID(1,4),test:(h,L,p)=>p===5&&PT(h)>=4&&BID(1,4)>st.openBid,d:'1SA licht: 5 punten met 4+ speelslagen'});
+    return O;};
   if(st.opener===pa&&mine.length===0&&his.length===1){
     const ob=st.openBid,os=bS(ob),olv=bL(ob),inter=st.last!==ob;
     const pp=(p,L)=>p+(L[2]>=5||L[3]>=5?1:0);
@@ -946,7 +952,9 @@ function options(st,seat){
       const m=os,O2=[];
       if(!inter){
         const dj=s=>cheapest(st,s)+2;
-        O2.push({c:BID(2,4),min:16,sup:m,len:ln(m,3),d:`Berry's Jacoby 2SA: 3+ ${SU[m]}, 16+ fitpunten, mancheforcing`,force:1});
+        const pPassed=st.calls.some(x=>x.seat===seat&&x.c===PASS); // voorgepast: 2SA natuurlijk, nieuwe kleur niet forcing (B5C 4.2-4.3)
+        if(pPassed)O2.push({c:BID(2,4),min:11,max:12,test:(h,L)=>isBal(L)&&L[m]<3&&[0,1,2,3].filter(x=>x!==m).every(x=>stopper(h,x)),d:'voorgepast: 11-12 punten, SA-verdeling met stops (natuurlijk)'});
+        if(!pPassed)O2.push({c:BID(2,4),min:16,sup:m,len:ln(m,3),d:`Berry's Jacoby 2SA: 3+ ${SU[m]}, 16+ fitpunten, mancheforcing`,force:1});
         for(const s of [0,1,2,3])if(s!==m&&!(m===0&&s===1)){const l=dj(s);if(l<=4)O2.push({c:BID(l,s),min:13,max:15,sup:m,len:ln(m,4),test:(h,L)=>L[s]<=1,d:`splinter: 4+ ${SU[m]}, kort in ${SU[s]}, 13-15 fitpunten`,force:1,cue:m,coop:15,spl:s})}
         O2.push({c:BID(4,m),min:13,max:15,sup:m,len:ln(m,3),d:`manche: 3+ ${SU[m]}, 13-15 fitpunten`});
         O2.push({c:BID(3,m),min:11,max:12,sup:m,len:ln(m,3),d:`limietverhoging: 3+ ${SU[m]}, 11-12 fitpunten`});
@@ -962,6 +970,7 @@ function options(st,seat){
         if(m===0)O2.push({c:BID(2,1),min:8,len:ln(1,5),test:(h,L,p)=>p>=10||PT(h)>=4,d:'5+ ♥, 10+ punten, forcing',force:1});
         for(const s of [2,3])O2.push({c:BID(2,s),min:10,len:ln(s,4),test:(h,L,p)=>ch(h,L,p)===s&&(p>=11||L[s]>=5&&PT(h)>=4),d:`4+ ${SU[s]}, 11+ punten, forcing`,force:1});
         O2.push({c:BID(1,4),min:6,max:10,d:'6-10 punten, geen steun'});
+        O2.push(...lightResp(m));
         O2.push({c:PASS,kmax:5,d:'0-5 punten'});
         return O2;
       }
@@ -990,6 +999,7 @@ function options(st,seat){
           {c:BID(1,4),min:6,max:10,d:'6-10 punten, geen 4-kaart boven de openingskleur'},
           {c:BID(2,4),min:11,max:12,d:'11-12 punten'},
           {c:BID(3,4),min:13,d:'13+ punten'},
+          ...lightResp(m),
           {c:PASS,kmax:5,d:'0-5 punten'}];
       }
       return compResp(st,seat,m,oppSuits);
@@ -1123,6 +1133,7 @@ function options(st,seat){
       if(rl===1&&rs<4){ // nieuwe kleur op 1-niveau (B5C 5.1)
         const t=rs,O2=[];
         const supT=t<2||(t===2&&o===3);
+        if(st.calls.some(x=>x.seat===pa&&x.c===PASS))O2.push({c:PASS,min:11,max:12,len:ln(t,3),test:(h,L)=>!(t<2&&L[t]>=4),d:'partner voorgepast: 3-kaart steun, 11-12 punten'});
         if(supT){
           const okFit=(h,L)=>L[t]>=4&&(t<2||(L[0]<4&&L[1]<4));
           if(t<2)for(const s of [0,1,2,3])if(s!==t&&s!==o){const l=cheapest(st,s)+2;if(l<=4&&BID(l,s)<=BID(4,2))O2.push({c:BID(l,s),min:19,sup:t,test:(h,L)=>okFit(h,L)&&L[s]<=1,d:`splinter: 4+ ${SU[t]}, kort in ${SU[s]}, 19+ fitpunten`,force:1,cue:t,coop:11,spl:s})}
@@ -1142,8 +1153,10 @@ function options(st,seat){
         for(const s of [0,1,2,3])if(s!==o&&s!==t&&BID(2,s)>BID(2,o)&&BID(1,s)<r)O2.push({c:BID(2,s),min:13,len:ln(s,4),test:(h,L,p)=>L[o]>=5&&(p>=16||PT(h)>=6),d:`reverse: 4+ ${SU[s]}, 16+ punten, forcing`,force:1});
         for(const s of [1,0])if(s!==o&&s!==t&&BID(1,s)>r)O2.push({c:BID(1,s),min:10,max:17,len:ln(s,4),test:(h,L)=>!(t<2&&L[t]>=4)&&(s===1||L[1]<4||BID(1,1)<r),d:`4+ ${SU[s]}, 10-17 punten`});
         O2.push({c:BID(1,4),min:12,max:14,test:(h,L)=>isBal(L),bal:1,d:'12-14 punten, SA-verdeling'});
+        if(o>=2)O2.push({c:BID(3,4),min:15,max:17,len:ln(o,6),test:(h,L)=>PT(h)>=7&&[0,1,2,3].every(s=>s===o||L[s]<4),d:`6+ ${SU[o]}, 15-17 punten met 7-8 speelslagen`});
         O2.push({c:BID(3,o),min:15,max:17,len:ln(o,6),d:`6+ ${SU[o]}, 15-17 punten`});
         for(const s of [0,1,2,3])if(s!==o&&s!==t&&BID(2,s)<BID(2,o))O2.push({c:BID(2,s),min:10,max:17,len:ln(s,4),test:(h,L)=>L[o]>=5,d:`tweede kleur: 4+ ${SU[s]}, 10-17 punten`});
+        if(o===1)O2.push({c:BID(3,1),min:12,max:14,len:ln(1,6),test:(h,L)=>PT(h)>=6&&[0,2,3].every(s=>L[s]<4),d:'6+ ♥, 12-14 punten met 6-7 speelslagen'});
         O2.push({c:BID(2,o),min:10,max:14,len:ln(o,6),d:`6+ ${SU[o]}, 10-14 punten`});
         if(t<2)O2.push({c:BID(2,t),min:11,max:14,len:ln(t,3),test:(h,L)=>shape(L)==='5431'&&L[t]===3,d:`3-kaart steun (5-4-3-1), 12-14 punten`});
         if(o===3&&t===0)O2.push({c:BID(2,2),min:16,test:(h,L)=>L[0]<=1&&shape(L)==='4441',d:'4-4-4-1 met korte ♠, 16+ punten'});
@@ -1154,11 +1167,13 @@ function options(st,seat){
       if(r===BID(1,4)){ // B5C 5.3
         const rule10=(h,s)=>bySuit(h,s).length+bySuit(h,s).filter(c=>rank(c)>=8).length>=10;
         return [
+          ...(o===3?[1,0].map(x=>({c:BID(2,x),min:16,test:(h,L)=>shape(L)==='4441'&&L[3]===4&&[2,1,0].filter(y=>L[y]>=4)[1]===x,d:`4-4-4-1, 16+ punten: reverse in de op één na laagste 4-kaart`,force:1})):[]),
           ...(o<2?[{c:BID(4,o),min:18,max:21,len:ln(o,6),test:h=>rule10(h,o),d:`6+ ${SU[o]}, 18-21 punten`}]:[]),
           {c:BID(3,4),min:18,max:21,test:(h,L)=>isBal(L)||L[o]>=6&&[0,1,2,3].every(s=>s===o||L[s]<4)||o===1&&L[0]===4&&L[1]===5,d:'18-21 punten'},
           ...[0,1,2,3].filter(s=>s!==o).map(s=>({c:BID(3,s),min:18,len:ln(s,4),test:(h,L)=>L[o]>=5&&BID(3,s)<BID(3,4),d:`sprong in tweede kleur: 4+ ${SU[s]}, 18+ punten, mancheforcing`,force:1})),
           {c:BID(2,4),min:16,max:17,test:(h,L)=>o>0&&!isBal(L),d:'16-17 punten, invitatie'},
           {c:BID(3,o),min:15,max:17,len:ln(o,o===3?5:6),d:`${o===3?5:6}+ ${SU[o]}, 15-17 punten`},
+          ...(o===2?[{c:PASS,min:12,max:15,test:(h,L)=>L[3]<=1&&(shape(L)==='4441'||L[0]===4&&L[1]===3&&L[2]===5),d:'korte ♣ (partner heeft 4+ ♣), 12-15 punten'}]:[]),
           ...[0,1,2,3].filter(s=>s!==o&&BID(2,s)>BID(2,o)&&!(o===1&&s===0)).map(s=>({c:BID(2,s),len:ln(s,4),min:16,test:(h,L)=>L[o]>=5,d:`reverse: 4+ ${SU[s]}, 16+ punten`,force:1})),
           ...(o===3?[{c:BID(2,3),min:10,max:15,len:ln(3,4),d:'4+ ♣, 10-15 punten'}]:[]),
           ...(o===2?[{c:BID(2,2),max:15,test:(h,L)=>L[0]===4&&L[1]===4&&L[2]===5,d:'5 ♦ met 4-4 hoog, minimum'}]:[]),
@@ -1174,7 +1189,10 @@ function options(st,seat){
           const c=BID(cheapest(st,x),x)===BID(2,x)&&BID(2,x)>BID(2,o)?BID(3,x):(x>=2&&cheapest(st,x)+2===4?BID(4,x):-9);
           if(c>0&&c<=BID(4,2))spl2.push({c,min:bL(c)===3?17:18,sup:t,len:ln(t,t<2?3:4),test:(h,L)=>L[x]<=1,d:`splinter: steun ${SU[t]}, kort in ${SU[x]}, ${bL(c)===3?17:18}+ fitpunten`,force:1,cue:t,coop:13,spl:x});
         }
-        return [...spl2,
+        const pp=st.calls.some(x=>x.seat===pa&&x.c===PASS);
+        const j2=[0,1,2,3].filter(s=>s!==o&&s!==t&&BID(2,s)>r&&BID(2,s)<BID(2,o)).map(s=>({c:BID(3,s),len:ln(s,4),min:15,max:21,test:(h,L,p)=>L[o]>=5&&(p>=17||PT(h)>=6),d:`sprong in nieuwe kleur: 4+ ${SU[s]}, 17-21 punten, mancheforcing`,force:1}));
+        const i4=o===2&&t===3?[{c:BID(2,4),min:12,max:14,test:(h,L)=>shape(L)==='4441'&&L[3]===1,d:'4-4-4-1 met korte ♣, 12-14 punten'},{c:BID(2,1),min:15,test:(h,L)=>shape(L)==='4441'&&L[3]===1,d:'4-4-4-1 met korte ♣, 15+ punten (een ruitje te weinig)',force:1}]:[];
+        return [...(pp?[{c:PASS,min:11,max:12,len:ln(t,3),d:'partner voorgepast: 3-kaart steun, 11-12 punten'}]:[]),...spl2,...i4,...j2,
           ...(t<2?[{c:BID(4,t),min:15,sup:t,len:ln(t,3),d:`3+ ${SU[t]}, 15+ fitpunten`},{c:BID(3,t),min:12,max:14,sup:t,len:ln(t,3),d:`3+ ${SU[t]}, 12-14 fitpunten`}]
             :[{c:BID(4,t),min:17,sup:t,len:ln(t,4),d:`4+ ${SU[t]}, 17+ fitpunten`},{c:BID(3,t),min:12,max:16,sup:t,len:ln(t,4),d:`4+ ${SU[t]}, 12-16 fitpunten`}]),
           {c:BID(3,4),min:18,max:19,test:(h,L)=>isBal(L),bal:1,d:'18-19 punten, SA-verdeling'},
@@ -1194,6 +1212,7 @@ function options(st,seat){
         if(o>=2&&rl===2)return [{c:BID(3,4),min:19,max:19,test:(h,L)=>isBal(L),d:'19 punten, SA-verdeling'},{c:BID(2,4),min:18,max:18,test:(h,L)=>isBal(L),d:'18 punten, SA-verdeling'},
           {c:BID(3,o),min:16,max:21,sup:o,d:'invitatie: 16-18 fitpunten'},{c:PASS,d:'minimum'}];
         if(o>=2&&rl===3)return [{c:BID(4,o===3?2:3),min:20,sup:o,len:ln(o,4),test:(h,L)=>!isBal(L),d:`controlebod: slempoging, 20+ fitpunten`,force:1,cue:o,coop:12},{c:BID(3,4),min:14,test:h=>[0,1,2,3].filter(s=>s!==o&&BID(3,s)>BID(3,o)).every(s=>stopper(h,s)),d:'manche in SA: stops'},
+          ...[0,1,2,3].filter(x=>x!==o&&BID(3,x)>BID(3,o)).sort((a,b)=>BID(3,a)-BID(3,b)).map(x=>({c:BID(3,x),min:14,test:h=>stopper(h,x),d:`toont een stop in ${SU[x]}, zoekt 3SA`,force:1,stopAsk:o})),
           {c:BID(4,o===3?2:3),min:20,sup:o,d:`controlebod: slempoging, 20+ fitpunten`,force:1,cue:o,coop:12},
           {c:BID(5,o),min:18,sup:o,d:'manche: 18+ fitpunten'},{c:PASS,d:'minimum'}];
       }
@@ -1313,6 +1332,15 @@ function options(st,seat){
     return [{c:BID(4,om),min:13,sup:M,test:(h,L)=>L[M]>=2&&ctrl(h,om)&&(L[M]>=3||bySuit(h,M).some(c=>rank(c)>=10)),d:`advance cue: steun ${SU[M]}, 13+ fitpunten`,force:1,cue:M,coop:12},
       {c:BID(4,M),test:(h,L)=>L[M]>=3||(L[M]===2&&bySuit(h,M).some(c=>rank(c)>=10)),d:`steun ${SU[M]}: manche`},{c:BID(3,4),d:'geen fit'}];
   }
+  // 7t. na 1m-3m-nieuwe kleur (toont een stop): verder zoeken naar 3SA, B5C 5.5
+  {const plx=lastNP(st,pa);
+  if(quiet&&st.lastBy===pa&&plx&&plx.e&&plx.e.stopAsk!=null){
+    const m=plx.e.stopAsk,shown=new Set(st.calls.filter(y=>side(y.seat)===side(seat)&&y.e&&y.e.stopAsk!=null).map(y=>bS(y.c)));
+    const rest=[0,1,2,3].filter(y=>y!==m&&!shown.has(y));
+    return [{c:BID(3,4),test:h=>rest.every(y=>stopper(h,y)),d:'stops in de overige kleuren: 3SA'},
+      ...rest.filter(y=>BID(3,y)>st.last).map(y=>({c:BID(3,y),test:h=>stopper(h,y),d:`toont ook een stop in ${SU[y]}`,force:1,stopAsk:m})),
+      {c:BID(cheapest(st,m)<=4?4:5,m),d:`geen stop in ${rest.map(y=>SU[y]).join('/')}: terug naar ${SU[m]}`}];
+  }}
   // 7j. antwoorder na 1X-1Y-2SA-3♣(Checkback)-antwoord, en de opener daarna (B5C 7.3)
   if(st.opener===pa&&bL(st.openBid)===1&&bS(st.openBid)<4&&mine.length===2&&bL(mine[0].c)===1&&bS(mine[0].c)<3&&mine[1].c===BID(3,3)&&his.length===3&&his[1].c===BID(2,4)&&st.lastBy===pa&&quiet){
     const t=bS(mine[0].c),r=his[2].c,O=[];
@@ -2032,7 +2060,7 @@ function analyse(nH,zH,label){
   L.push(`Troeven in de lange troefhand (${SEAT[lg]}) levert geen extra slag op.`);
   return L.join('\n');
 }
-const COACH_BID='Je bent een ervaren Nederlandse bridgeleraar die een clubspeler coacht bij het bieden volgens Berry5 (Berry5 voor Clubspelers). Antwoord in het Nederlands, kort, concreet en bemoedigend, in gewone tekst zonder markdown. Gebruik Nederlandse notatie: A H V B 10, ♠ ♥ ♦ ♣, SA, HP, volgbod, informatiedoublet, manche, slem. Kern van Berry5: 1♥/1♠ 5+; 1♦ 4+; 1♣ 2+ (zonder hoge 5-kaart); openen met 12+ HP, met 10-11 volgens de verbeterde regel van 20, in vierde hand de regel van 15. 1SA 15-17 gelijkmatig, 2SA 20-22; daarna Stayman en Jacoby-transfers, 2♠ = zwak met een lange lage kleur, 2SA invitatie, 4SA kwantitatief. 2♣ is de sterkste opening (22+). Zwakke twee in ♦/♥/♠ met een 6-kaart, 3-niveau preëmptief. Op 1♥/1♠: enkele verhoging 6-10, limietverhoging 11-12, Jacoby 2SA met 4+ steun en 13+, 1SA 6-10 zonder steun, nieuwe kleur op 2-niveau 11+ (2♥ belooft 5). Tegen een opening: volgbod 5+, informatiedoublet, 1SA-volgbod 15-18, zwak sprongvolgbod; tegen 1SA Landy. Wij openen, zij komen tussen: negatief doublet, cuebid als steun met 11+. Slem met RKCB. Noord (partner), Oost en West bieden met een vereenvoudigde biedcomputer volgens deze afspraken; de uitleg per bod staat erbij. Noem geen kaarten die je niet ziet. Is de bieding nog bezig, dan zie je alleen de hand van Zuid.';
+const COACH_BID='Je bent een ervaren Nederlandse bridgeleraar die een clubspeler coacht bij het bieden volgens Berry5 (Berry5 voor Clubspelers). Antwoord in het Nederlands, kort, concreet en bemoedigend, in gewone tekst zonder markdown. Gebruik Nederlandse notatie: A H V B 10, ♠ ♥ ♦ ♣, SA, HP, volgbod, informatiedoublet, manche, slem. Kern van Berry5: 1♥/1♠ 5+; 1♦ 4+; 1♣ 2+ (zonder hoge 5-kaart); openen met 12+ HP, met 10-11 volgens de verbeterde regel van 20, in vierde hand de regel van 15. 1SA 15-17 gelijkmatig, 2SA 20-22; daarna Stayman en Jacoby-transfers, 2♠ = zwak met een lange lage kleur, 2SA invitatie, 4SA azen vragen (niet kwantitatief). 2♣ is de sterkste opening (22+). Zwakke twee in ♦/♥/♠ met een 6-kaart, 3-niveau preëmptief. Op 1♥/1♠: enkele verhoging 6-10, limietverhoging 11-12, Berry’s Jacoby 2SA met 3+ steun en 16+ fitpunten, 1SA 6-10 zonder steun, nieuwe kleur op 2-niveau 11+ (2♥ belooft 5). Tegen een opening: volgbod 5+, informatiedoublet, 1SA-volgbod 15-17, zwak sprongvolgbod; tegen 1SA Landy. Wij openen, zij komen tussen: negatief doublet, cuebid als steun met 11+. Slem met RKCB. Noord (partner), Oost en West bieden met een vereenvoudigde biedcomputer volgens deze afspraken; de uitleg per bod staat erbij. Noem geen kaarten die je niet ziet. Is de bieding nog bezig, dan zie je alleen de hand van Zuid.';
 function bidSit(all){
   const st=bidSt(),L=[];
   L.push(`Gever: ${SEAT[S.auction.dealer]}. ${S.vul?'NZ kwetsbaar.':'NZ niet kwetsbaar.'}`);
