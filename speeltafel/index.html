@@ -3628,7 +3628,7 @@ function ai(seat){const lg=legal(seat);if(lg.length===1)return lg[0];return S.tr
 function leadScore(r,s,tr,trn){
   const n=r.length,has=x=>r.includes(x),q=seqIdx(r,tr<0);
   if(tr<0){let sc=n*10+r.filter(x=>x>=9).length*2;if(q>=0)sc+=6+r[q];if(n<=2)sc-=10;return sc}
-  if(s===tr)return 2-(r.some(x=>x>=9)?12:0)-(n>=4?6:0);
+  if(s===tr)return 2-(r.some(x=>x>=9)?12:0)-(n>=4?6:0)-(n===1?15:0); // singleton troef: partner kan een troefhonneur verliezen
   let sc=0;
   if(has(12)&&has(11))sc+=30;else if(has(12))sc-=25;
   if(q>=0&&r[q]>=9&&!(has(12)&&has(11)))sc+=18+r[q];
@@ -3640,11 +3640,48 @@ function leadScore(r,s,tr,trn){
   if(n>=3&&r[0]<9)sc+=6;
   return sc-Math.max(0,n-4)*3;
 }
-function openingLead(seat){return openingLeadFrom(S.hands[seat])}
-function openingLeadFrom(h){
+function openingLead(seat){return openingLeadFrom(S.hands[seat],seat)}
+// wat de bieding over de kleuren zegt, gezien vanuit de uitkomer: partners kleuren en de kleuren van de tegenpartij
+const LEAD_CONV=/Stayman|transfer|cuebid|RKCB|azen|sleutel|vraag|splinter|controle|Landy|unusual|vierde kleur|relay|afwacht|sterkste opening|Truscott|puppet|beide|5-5 in|verplicht|kunstmatig|2SA|SA-verdeling/i;
+let leadInfoCache=null;
+function leadInfo(seat){
+  const none={p:new Set(),o:new Set(),me:new Set(),pl:[0,0,0,0]};
+  if(!S||!S.auction)return none;
+  const key=seat+'|'+S.auction.dealer+'|'+S.auction.calls.join(',');
+  if(leadInfoCache&&leadInfoCache.key===key)return leadInfoCache.v;
+  const v={p:new Set(),o:new Set(),me:new Set(),pl:[0,0,0,0]},pa=(seat+2)%4;
+  try{
+    const st=newAState(S.auction.dealer);
+    for(const c of S.auction.calls){
+      const who=toAct(st),e=explainCall(st,who,c)||{c,d:''},d=e.d||'';
+      const shown=new Set();
+      if(e.len)e.len.forEach((n,x)=>{if(x<4&&n>=4)shown.add(x)});
+      if(c>=0&&bS(c)<4&&!LEAD_CONV.test(d))shown.add(bS(c));
+      if(c>=0&&bS(c)<4&&/stop in/i.test(d)&&who%2!==seat%2)shown.add(bS(c)); // een stop van de tegenpartij: daar niet uitkomen
+      if(who===pa)shown.forEach(x=>{v.p.add(x);v.pl[x]=Math.max(v.pl[x],e.len&&e.len[x]?e.len[x]:(/5\+/.test(d)?5:4))});
+      else if(who===seat)shown.forEach(x=>v.me.add(x));
+      else if(who%2!==seat%2)shown.forEach(x=>v.o.add(x));
+      applyCall(st,who,c,e);
+    }
+  }catch(err){}
+  leadInfoCache={key,v};
+  return v;
+}
+function openingLeadFrom(h,seat=3){
   const tr=trump(),nt=tr<0,trn=nt?0:bySuit(h,tr).length;
+  const I=leadInfo(seat),lvl=S&&S.contract?S.contract.level:0;
   let best=0,bs=-1e9;
-  for(const s of [0,1,2,3]){const cs=bySuit(h,s);if(!cs.length)continue;const sc=leadScore(cs.map(rank),s,tr,trn);if(sc>bs){bs=sc;best=s}}
+  for(const s of [0,1,2,3]){const cs=bySuit(h,s);if(!cs.length)continue;const r=cs.map(rank);let sc=leadScore(r,s,tr,trn);
+    const ah=r.includes(12)&&r.includes(11);
+    if(lvl>=6&&s!==tr&&ah)sc+=nt?90:50;                 // tegen slem: met AH eerst de twee slagen halen
+    if(lvl>=7&&s!==tr&&r.includes(12))sc+=40;           // tegen groot slem: een aas is altijd raak
+    // partners kleur is een voorkeur, geen wet: in een troefcontract niet als we samen 10+ kaarten hebben (de tegenpartij troeft dan snel)
+    const pFit=!nt&&I.pl[s]+r.length>=10;
+    if(I.p.has(s)&&s!==tr&&!pFit){sc+=nt?45:25;if(!nt&&r.includes(12)&&!r.includes(11))sc+=25}  // ook met de aas
+    if(I.me.has(s)&&s!==tr&&!I.p.has(s)){sc+=nt?15:25;if(!nt&&r.includes(12)&&!r.includes(11))sc+=20} // eigen geboden kleur
+    if(I.o.has(s)&&!I.p.has(s)&&s!==tr)sc-=seqIdx(r,nt)>=0||ah?8:20;                              // niet in hun kleur, behalve met een serie
+    if(!nt&&s===tr&&[...I.o].filter(x=>x!==tr).length>=2&&!r.some(x=>x>=9)&&r.length>=2&&r.length<=3)sc+=16; // zij hebben twee kleuren: kleine troef tegen het introeven
+    if(sc>bs){bs=sc;best=s}}
   const cs=bySuit(h,best);
   if(!nt&&best!==tr&&rank(cs[0])===12&&cs.length>1)return cs[0];
   return leadCard(cs,nt);
