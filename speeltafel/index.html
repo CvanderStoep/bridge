@@ -2985,7 +2985,8 @@ function chooseCall(st,seat,h){
   fpPartner=st.K[(seat+2)%4].len;
   try{for(const o of options(st,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p))return {...o}
     // B5C 16.1, 17.3: wij openden en de tegenpartij kwam tussen; zonder eigen regel bieden we zoals in het ongestoorde biedverloop
-    const q=quietState(st,seat);
+    // niet als zij hoog over ons heen sprongen (vierniveau of hoger): dan is 'zoals zonder tussenbod' geen goede gids
+    const q=st.last>=0&&side(st.lastBy)!==side(seat)&&bL(st.last)>=4?null:quietState(st,seat);
     if(q)for(const o of options(q,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p)&&!/verplicht|transfer|Stayman|relay/.test(o.d||'')&&(o.c<0||bS(o.c)===4?!/SA/.test(callTxt(o.c))||[...new Set(st.calls.filter(x=>side(x.seat)!==side(seat)&&x.c>=0&&bS(x.c)<4).map(x=>bS(x.c)))].every(x=>stopper(h,x)):true))return {...o,d:(o.d||'')+' (zoals zonder tussenbod)'}
     for(const o of ctxOpts(st,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p))return {...o}
     for(const o of zOpts(st,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p))return {...o}
@@ -3282,7 +3283,13 @@ function ctxOpts(st,seat){
   if(st.last>=0&&!us({seat:st.lastBy})&&his.length){
     // zij bieden door boven onze manche: strafdoublet met lengte en honneurs in hun kleur, of met kracht
     {const t=bS(st.last),ourGame=ours.some(x=>bL(x.c)>=gameLv(bS(x.c)));
-      if(ourGame&&!st.dbl&&t<4)R.push({c:DBL,test:(h,L,p)=>(L[t]>=4&&bySuit(h,t).filter(c=>rank(c)>=9).length>=2)||(L[t]>=3&&p>=12&&p+P.min>=24),d:'strafdoublet: zij bieden door boven onze manche'});}
+      // ook als zij met een sprong over ons bod heen naar vijfniveau gaan
+      const above=ourGame||(bL(st.last)>=5&&ours.length>0);
+      const lastThem=st.calls.filter(x=>x.c>=0).pop(),art=lastThem&&/azen|RKCB|sleutel|cuebid|beide|vraag|controle|splinter/i.test(D(lastThem));
+      if(above&&!art&&!st.dbl&&t<4){
+        for(const M of [0,1])if(ourSuits.has(M)&&!oppSuits.has(M)&&P.len[M]>=3)R.push({c:BID(cheapest(st,M),M),test:(h,L,p)=>cheapest(st,M)===5&&(fitLen(L,M)>=10||(fitLen(L,M)>=9&&[0,1,2,3].some(x=>x!==M&&L[x]<=1)))&&p+sPts(h,L,M,P.len[M])+P.min>=26,d:`fit ${SU[M]} met verdeling: 5${SU[M]} boven hun offer`});
+        R.push({c:DBL,test:(h,L,p)=>(L[t]>=4&&bySuit(h,t).filter(c=>rank(c)>=9).length>=2)||(p>=12&&p+P.min>=23)||(L[t]>=3&&p>=10&&p+P.min>=24),d:'strafdoublet: zij bieden door boven ons bod'});
+      }}
     if(mine.some(x=>x.c===RDBL)){const t=bS(st.last);if(t<4){R.push({c:DBL,test:(h,L,p)=>L[t]>=3&&(bySuit(h,t).filter(c=>rank(c)>=9).length>=1||p>=12),d:'strafdoublet na ons redoublet'});
       R.push(...[0,1,2,3].filter(x=>x!==t&&!oppSuits.has(x)).map(x=>({c:BID(cheapest(st,x),x),len:ln(x,5),test:()=>cheapest(st,x)<=2,d:`na ons redoublet: eigen 5+ ${SU[x]}`})),{c:BID(cheapest(st,4),4),test:h=>cheapest(st,4)<=2&&stopper(h,t),d:'na ons redoublet: SA met stop'})}}
     for(const s of [0,1,2,3])if(P.len[s]>=3){
