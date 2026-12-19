@@ -4097,7 +4097,7 @@ document.addEventListener('click',e=>{
   else if(!sample&&a==='review')rulePlayReview();
   else if(a==='ask'){const q=$('q').value.trim();if(q){coach('Jouw vraag: '+q,`Beantwoord deze vraag van de speler: "${q}". Hoogstens 120 woorden.`,S.done,'default');$('q').value=''}}
   else if(a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4;(me?runSim():Promise.resolve(null)).then(r=>coach('Tip',me?`${SEAT[S.turn]} is aan de beurt. Welke kaart raad je aan en waarom? Geef de redenering kort (tellen, plan, kans). Hoogstens 80 woorden.`:'Geef een korte tip over hoe de leider nu verder moet denken. Hoogstens 80 woorden.',S.done,'complex',simText(r)))}
-  else if(a==='dd'){if(S.phase==='bid'&&!auctionOver(bidSt()))feedItem('Wat zat erin?','Dit kan zodra de bieding klaar is.');else ddTable()}
+  else if(a==='dd'){if(S.phase==='bid'&&!auctionOver(bidSt()))feedItem('Wat zat erin?','Dit kan zodra de bieding klaar is.');else{S.showAll=true;render();ddTable()}}
   else if(a==='sim'){if(!S||S.done||!(S.turn===0||S.turn===2))feedItem('Kansen','Dit kan alleen als Noord of Zuid aan de beurt is.');else runSim(true)}
   else if(a==='review')coach('Nabespreking',S.done?reviewTask:'Het spel is nog bezig. Bespreek kort hoe de leider het tot nu toe heeft gespeeld en wat de beste voortzetting is, alleen vanuit wat de leider kan zien. Hoogstens 150 woorden.',S.done,'default');
   else if(a==='copy'){const txt=toPBN(S.orig);$('pbn').value=txt;navigator.clipboard?.writeText(txt).then(()=>{$('pbnmsg').textContent='Gekopieerd.'},()=>{$('pbnmsg').textContent='Kopiëren lukte niet; selecteer de tekst hierboven.'})}
