@@ -188,7 +188,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <header>
 <h1>Bridge speeltafel</h1>
 <p>Bied een spel als Zuid met de computer als partner, volgens Berry5 voor Clubspelers, en speel het daarna af als Noord-Zuid het contract krijgen. Oost en West bieden en verdedigen met de Berry5-afspraken. <span class="copy">© 2026 Carlo van der Stoep</span></p>
-<div class="cards" role="group" aria-label="Systeemkaart"><span>Systeemkaart</span><a class="card-link" id="skBig" href="https://claude.ai/artifact/5MS9TKA1vc67LMJLjjgY2o" target="_blank" rel="noopener">uitgebreid</a><a class="card-link" id="skSmall" href="../systeemkaart/klein.html" target="_blank" rel="noopener" hidden>zakformaat</a></div>
+<div class="cards" role="group" aria-label="Systeemkaart"><span>Systeemkaart</span><a class="card-link" id="skBig" href="https://claude.ai/artifact/5MS9TKA1vc67LMJLjjgY2o" target="_blank" rel="noopener">uitgebreid</a><a class="card-link" id="skSmall" href="https://cvanderstoep.github.io/bridge/systeemkaart/klein.html" target="_blank" rel="noopener">zakformaat</a></div>
 </header>
 <main>
 <div class="left">
@@ -4129,7 +4129,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 window.__bt={get S(){return S},ctxOpts,options,chooseCall,explainCall,auctionState,newAState,applyCall,toAct,auctionOver,legalCall,finalContract,callTxt,newGame,legal,play,ai,schedule,analyse,sit,ddMake,simulate,candidates,DDF};
 }
 </script>
-<script>{if(!/claude\.ai$/.test(location.hostname)&&location.protocol.startsWith('http')){document.getElementById('skBig').href='../systeemkaart/';document.getElementById('skSmall').hidden=false}}</script>
+<script>{const web=location.protocol.startsWith('http')&&!/claude\.ai$/.test(location.hostname),file=location.protocol==='file:';if(web||file){document.getElementById('skBig').href=file?'../systeemkaart/index.html':'../systeemkaart/';document.getElementById('skSmall').href='../systeemkaart/klein.html'}}</script>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
 if(/\.github\.io$/.test(location.hostname)){const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}
 </script>
