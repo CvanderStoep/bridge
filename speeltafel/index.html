@@ -3257,6 +3257,13 @@ function ctxOpts(st,seat){
       if(s===4)for(const M of [0,1])R.push({c:BID(4,M),len:ln(M,6),test:()=>P.len[M]<4&&BID(4,M)>st.last&&!mine.some(x=>x.c>=0&&bS(x.c)===M),d:`6+ ${SU[M]}: liever de manche in de kleur`});
     }
     R.push(...[0,1].filter(M=>M!==s&&mine.some(x=>x.c>=0&&bS(x.c)===M)).map(M=>({c:BID(4,M),len:ln(M,7),test:(h,L)=>s<4&&(L[s]<=1||(L[M]>=8&&L[s]<=2))&&BID(4,M)>st.last,d:`7+ ${SU[M]}, kort in partners kleur`})));
+    // renonce in partners nieuwe kleur met een eigen tweekleurenspel en kracht: niet passen, eigen kleur op vijfniveau (partner kiest)
+    if(s<4&&bL(plast.c)===4&&st.calls.filter(x=>x.seat===pa&&x.c>=0&&bS(x.c)===s).length===1){
+      const shown=new Set(mine.filter(x=>x.c>=0&&bS(x.c)<4&&!/sterkste opening|azen|RKCB|cue|Stayman|transfer/.test(D(x))).map(x=>bS(x.c)));
+      const ok=(h,L,p)=>L[s]===0&&L.filter(v=>v>=5).length>=2&&p>=15;
+      for(const x of [0,1,2,3].filter(x=>x!==s&&!shown.has(x)))R.push({c:BID(cheapest(st,x),x),len:ln(x,5),test:(h,L,p)=>ok(h,L,p)&&cheapest(st,x)===5,d:`renonce ${SU[s]}: tweede kleur 5+ ${SU[x]} (partner kiest)`});
+      for(const x of [...shown].filter(x=>x!==s))R.push({c:BID(cheapest(st,x),x),len:ln(x,6),test:(h,L,p)=>ok(h,L,p)&&cheapest(st,x)===5,d:`renonce ${SU[s]}: 6+ ${SU[x]} herhalen`});
+    }
     R.push({c:PASS,d:'partner koos het eindcontract: pas'});
     return R;
   }
