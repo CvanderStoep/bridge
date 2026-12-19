@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<!--
+Copyright (c) 2026 Carlo van der Stoep. Alle rechten voorbehouden.
+Deze code en inhoud mogen niet worden gekopieerd, aangepast, verspreid of hergebruikt zonder schriftelijke toestemming van de auteur.
+-->
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kleine systeemkaart Berry5</title>
+<style>
+@page{size:A4 portrait;margin:0}
+:root{--ink:#14181c;--blue:#0b2f7e;--red:#c8102e;--line:#b9c2d0}
+*{box-sizing:border-box}
+html{background:#e9ecef}
+body{margin:0;font:8.4pt/1.32 "Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:12px 16px;font:14px/1.4 system-ui,sans-serif}
+.bar button,.bar a{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid #9aa6b2;background:#fff;color:#14181c;font:600 14px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.bar button{background:var(--blue);color:#fff;border-color:var(--blue)}
+.bar span{color:#4a5560;max-width:60ch}
+.sheet{width:210mm;height:297mm;margin:0 auto 24px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;position:relative}
+.sheet::before,.sheet::after{content:"";position:absolute;pointer-events:none}
+.sheet::before{left:50%;top:0;bottom:0;border-left:1px dashed var(--line)}
+.sheet::after{top:50%;left:0;right:0;border-top:1px dashed var(--line)}
+.q{padding:9mm 8mm 7mm;overflow:hidden;display:flex;flex-direction:column;gap:2.2mm}
+h2{margin:0;font:700 10.5pt/1.2 Georgia,"Times New Roman",serif;color:var(--blue)}
+h1{margin:0;font:700 13pt/1.2 Georgia,"Times New Roman",serif;color:var(--blue)}
+table{width:100%;border-collapse:collapse}
+td{vertical-align:top;padding:.35mm 0}
+td.b{width:17mm;font-weight:700;white-space:nowrap}
+td.m{width:24mm;padding-right:2mm}
+tr.sep td{border-top:.2mm solid #dde2ea;padding-top:.8mm}
+ul{margin:0;padding-left:3.6mm}
+li{margin:.2mm 0}
+.r{color:var(--red)}
+.name{display:flex;gap:2mm;align-items:baseline;font-size:10pt}
+.name b{color:var(--blue);font-family:Georgia,"Times New Roman",serif}
+.name span[contenteditable]{flex:1;border-bottom:.25mm dotted #8a96a6;min-height:5mm;outline:none;padding:0 1mm}
+.small{font-size:7.4pt;color:#4a5560}
+.foot{margin-top:auto;font-size:6.6pt;color:#6a7580}
+@media screen and (max-width:820px){.sheet{transform-origin:top left}}
+@media print{html{background:#fff}.bar{display:none}.sheet{margin:0;box-shadow:none}.sheet::before,.sheet::after{border-color:#d4d9e1}.name span[contenteditable]:empty{border-bottom-color:#8a96a6}}
+</style>
+</head>
+<body>
+<div class="bar">
+<a id="back" href="./">← Systeemkaart</a>
+<button type="button" onclick="print()">Printen</button>
+<span>A4 staand, zonder marges, schaal 100%. Vouw langs de stippellijnen in vieren. Namen kun je hierboven op de kaart intypen.</span>
+</div>
+
+<div class="sheet" id="sheet">
+
+<!-- linksboven: uitkomen en signaleren -->
+<section class="q">
+<h2>Uitkomen</h2>
+<table>
+<tr><td class="m">Doubleton</td><td>hoogste</td></tr>
+<tr><td class="m">Serie honneurs</td><td>hoogste van de serie</td></tr>
+<tr><td class="m">Zonder honneur</td><td>hoogste</td></tr>
+<tr><td class="m">Met een plaatje</td><td>kleintje</td></tr>
+</table>
+<h2>Kleurkeuze</h2>
+<ul>
+<li>Tegen SA: langste kleur, liefst met honneurs of serie; partners kleur gaat voor een zwakke eigen lengte</li>
+<li>Tegen troef: partners kleur (niet bij samen 10+ kaarten), eigen geboden kleur (met de aas)</li>
+<li>Hun kleur liever niet; troef zelden (wel klein als zij twee kleuren tonen), nooit een singleton troef</li>
+<li>Tegen slem: met AH eerst die twee slagen; tegen groot slem een aas</li>
+</ul>
+<h2>Signaleren</h2>
+<ul>
+<li>Hoog = aan (en soliditeit)</li>
+<li>Lavinthal bij introef</li>
+</ul>
+<h2>Openen</h2>
+<ul>
+<li>12+ altijd; 10–11 met de regel van 20 (−2 voor singleton H, −1 voor singleton V/B)</li>
+<li>4e hand: regel van 15 (HP + aantal <b>♠</b>)</li>
+<li>Kleur: langste 5+; van twee 5-kaarten de hoogste; anders laagste 4-kaart <span class="r">♦</span>/♣, of 1♣</li>
+</ul>
+<div class="foot">Berry5 voor Clubspelers (G. de Wit, 2017) · eigen samenvatting<br>© 2026 Carlo van der Stoep</div>
+</section>
+
+<!-- rechtsboven: voorkant -->
+<section class="q">
+<div class="name"><b>Naam:</b><span contenteditable="true" spellcheck="false" data-k="n1"></span></div>
+<div class="name"><b>&amp;</b><span contenteditable="true" spellcheck="false" data-k="n2"></span></div>
+<h1>Basissysteem: Berry5, 5-kaart hoog</h1>
+<h2>Openingen · Antwoorden</h2>
+<table>
+<tr><td class="b">1♣</td><td>12–21, 2+ kaart</td></tr>
+<tr><td class="b">1<span class="r">♦</span></td><td>12–21, 4+ kaart</td></tr>
+<tr><td class="b">1<span class="r">♥</span>/1♠</td><td>12–21, 5+ kaart</td></tr>
+<tr class="sep"><td class="b">Antw.</td><td>Nieuwe kleur 1-niv. 6+, 2-niv. 11+ (forcing) · 1SA 6–10<br>
+Steun <span class="r">♥</span>/♠: 2 / 3 / 4 = FP 6–10 / 11–12 / 13–15<br>
+2SA = Jacoby (3+ steun, FP 16+, MF)<br>
+Steun ♣/<span class="r">♦</span>: 2 / 3 = FP 6–10 / 11–12<br>
+2SA / 3SA na 1♣/<span class="r">♦</span> = 11–12 / 13–15<br>
+Sprong nieuwe kleur: zeer goede 6+, 13+ · dubbele sprong = splinter</td></tr>
+<tr class="sep"><td class="b">1SA</td><td>15–17</td></tr>
+<tr><td class="b"></td><td>2♣ Stayman (ook garbage) · 2<span class="r">♦</span>/2<span class="r">♥</span> transfer<br>
+2♠ zwak met 6+ ♣ of <span class="r">♦</span> · 2SA invitatie (9) · 3SA 10–16<br>
+3 in kleur: slempoging, goede 6+ · 4SA azen vragen (17+)<br>
+Opener max.: na Stayman 3<span class="r">♥</span>/♠ = 5-kaart; na transfer sprong = 4+ steun</td></tr>
+</table>
+<p class="small" style="margin:0">Vierde kleur = mancheforcing · nieuwe kleur van de antwoorder = rondeforcing · Checkback Stayman</p>
+</section>
+
+<!-- linksonder: sterke en preëmptieve openingen -->
+<section class="q">
+<h2>Openingen · Antwoorden</h2>
+<table>
+<tr><td class="b">2♣</td><td>22+ (SA 23+) of veel speelslagen; vrijwel MF</td></tr>
+<tr><td class="b"></td><td>2<span class="r">♦</span> afwachtend · 2SA 8+ zonder lange kleur · nieuwe kleur 5+ (8+) · sprong uitmuntende 6+ (11+)<br>
+2♣–2<span class="r">♦</span>–2SA / 3SA / 4SA = 23–24 / 25–27 / 28–30</td></tr>
+<tr class="sep"><td class="b">2<span class="r">♦</span>/<span class="r">♥</span>/♠</td><td>Zwak, 6-kaart (soms 7), tot 11</td></tr>
+<tr><td class="b"></td><td>2SA vraagbod (15+): 3 eigen kleur = minimum · 3 nieuwe kleur = maximum met singleton/renonce · 3SA = maximum zonder korte kleur<br>Verhoging = preëmptief, opener past</td></tr>
+<tr class="sep"><td class="b">2SA</td><td>20–22, SA-verdeling</td></tr>
+<tr><td class="b"></td><td>3♣ Stayman · 3<span class="r">♦</span>/3<span class="r">♥</span> transfer · 3SA 4–11 · 4SA azen vragen 12+</td></tr>
+<tr class="sep"><td class="b">3/4-niv.</td><td>Preëmptief: 7-kaart op drieniveau (3♣ soms een dichte 6-kaart), 8-kaart op vierniveau</td></tr>
+<tr><td class="b">4<span class="r">♥</span>/♠</td><td>Goede 8-kaart of dichte 7-kaart, tot 15</td></tr>
+<tr><td class="b">5♣/<span class="r">♦</span></td><td>8-kaart (of 7 + 5), tot 11</td></tr>
+<tr class="sep"><td class="b">Uitpas</td><td>2<span class="r">♦</span>/<span class="r">♥</span>/♠ = 6/7-kaart, 10–12 · 3♣/<span class="r">♦</span> = goede 7-kaart</td></tr>
+</table>
+<h2>Slemconventies</h2>
+<ul>
+<li>4SA RKCB 3014: 5♣ 0 of 3 · 5<span class="r">♦</span> 1 of 4 · 5<span class="r">♥</span> 2 zonder troefvrouw · 5♠ 2 met troefvrouw</li>
+<li>Daarna vragen naar troefvrouw en heren</li>
+<li>Controlebiedingen (1e en 2e ronde), advance cue, splinters</li>
+</ul>
+</section>
+
+<!-- rechtsonder: competitief -->
+<section class="q">
+<h2>Na tussenbieden van de tegenpartij</h2>
+<ul>
+<li>Negatief doublet t/m 3♠ · supportdoublet/-redoublet (precies 3-kaart steun)</li>
+<li>Competitief doublet van de opener (14–22)</li>
+<li>Sprong in hun kleur = splinter · cuebid = manchekracht zonder stop in hun kleur</li>
+<li>1SA (X): geen Stayman/transfers; 2 in kleur = vlucht 5+; XX 8+</li>
+<li>1SA (2x): 2<span class="r">♥</span>/♠ 5+ eindbod · 3<span class="r">♥</span>/♠ 5-kaart MF · X negatief</li>
+<li>Na informatiedoublet: XX 9+ · 2SA Truscott (steun, FP 10–12)</li>
+</ul>
+<h2>Volgbiedingen</h2>
+<ul>
+<li>1-niv. 5+, 8–15 · 2-niv. 5-kaart 11–17, 6+ kaart 9–17</li>
+<li>Sprongvolgbod zwak (6+, 5–11) · 1SA 15–17 met stop</li>
+<li>Doublet = informatie, 12+ (of elke hand 18+)</li>
+<li>Unusual 2SA (twee laagste) · upper cuebid (twee hoogste), 5-5</li>
+<li>Na zwakke 2: 2SA 15–18 met stop · 4SA beide lage kleuren</li>
+<li>Tegen 1SA: Landy 2♣ (beide hoge kleuren) · X = straf 17+ · ook in de uitpas</li>
+<li>Uitpas: lichter (vanaf 8); 1SA 11–15</li>
+</ul>
+<h2>Overige conventies</h2>
+<ul>
+<li>4e kleur = MF · Checkback Stayman · Berry's Jacoby 2SA</li>
+<li>Garbage Stayman · splinters · fitpunten</li>
+</ul>
+</section>
+
+</div>
+
+<script>
+/* namen onthouden in deze browser (niet online opgeslagen) */
+for(const el of document.querySelectorAll('[data-k]')){
+  const k='bk-'+el.dataset.k;try{el.textContent=localStorage.getItem(k)||''}catch(e){}
+  el.addEventListener('input',()=>{try{localStorage.setItem(k,el.textContent)}catch(e){}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}});
+}
+/* op een smal scherm de hele kaart passend tonen */
+function fit(){const s=document.getElementById('sheet');const w=s.offsetWidth,a=document.documentElement.clientWidth-16;
+  if(matchMedia('print').matches||a>=w){s.style.transform='';s.style.marginBottom='';s.style.marginLeft='';return}
+  const f=a/w;s.style.transform=`scale(${f})`;s.style.transformOrigin='top left';s.style.marginLeft='8px';s.style.marginBottom=(-(1-f)*s.offsetHeight+16)+'px'}
+addEventListener('resize',fit);addEventListener('beforeprint',()=>{const s=document.getElementById('sheet');s.style.transform='';s.style.marginLeft='';s.style.marginBottom=''});addEventListener('afterprint',fit);fit();
+</script>
+<script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
+if(/\.github\.io$/.test(location.hostname)){const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}</script>
+</body>
+</html>
