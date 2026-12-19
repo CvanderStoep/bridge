@@ -180,7 +180,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 #feed .sim i{display:block;height:8px;border-radius:4px;background:var(--brass);opacity:.85}
 #feed .sim .best{color:var(--brass);font-weight:700}
 #feed small{display:block;opacity:.75;margin-top:6px}
-@media(max-width:600px){#c{container-type:inline-size}.tbox{--tw:min(58px,calc((100cqw - 34px)/5));gap:3px;padding:6px;border-radius:12px}.auc{--tw:min(58px,calc((100cqw - 34px)/5));width:calc(var(--tw)*5 + 28px)}body.bidding:not(.tafel) #sW,body.bidding:not(.tafel) #sE{display:none}body.bidding:not(.tafel) #table{grid-template-areas:"n n n" "c c c" "s s s"}body.tafel #table{grid-template-columns:auto minmax(0,1fr) auto;column-gap:4px}#sW .ctiles,#sE .ctiles{--tw:31px;gap:3px}#table{border-width:7px;padding:10px 4px 14px}.lab{font-size:13px}.rows{font-size:13px;padding:5px 6px}}
+@media(max-width:600px){.cards{max-width:100%}.cards>span,.cards .card-link{padding:0 9px;font-size:14px}.cards .card-link::after{margin-left:4px}#c{container-type:inline-size}.tbox{--tw:min(58px,calc((100cqw - 34px)/5));gap:3px;padding:6px;border-radius:12px}.auc{--tw:min(58px,calc((100cqw - 34px)/5));width:calc(var(--tw)*5 + 28px)}body.bidding:not(.tafel) #sW,body.bidding:not(.tafel) #sE{display:none}body.bidding:not(.tafel) #table{grid-template-areas:"n n n" "c c c" "s s s"}body.bidding.allopen:not(.tafel) #sW,body.bidding.allopen:not(.tafel) #sE{display:flex}body.bidding.allopen:not(.tafel) #table{grid-template-columns:1fr 1fr;grid-template-areas:"n n" "w e" "c c" "s s"}body.tafel #table{grid-template-columns:auto minmax(0,1fr) auto;column-gap:4px}#sW .ctiles,#sE .ctiles{--tw:31px;gap:3px}#table{border-width:7px;padding:10px 4px 14px}.lab{font-size:13px}.rows{font-size:13px;padding:5px 6px}}
 @media(prefers-reduced-motion:reduce){button.card{transition:none}}
 </style>
 </head>
@@ -3967,6 +3967,7 @@ function renderBid(){
 function render(){
   document.body.classList.toggle('bidding',S.phase==='bid');
   document.body.classList.toggle('tafel',S.phase==='bid'&&prefs.lay==='tafel');
+  document.body.classList.toggle('allopen',!!S.showAll);
   {const bid=S.phase==='bid',tb=document.querySelector('button[data-act=tip]'),rb=document.querySelector('.ask button[data-act=review]');
    if(tb)tb.textContent=bid?'Tip voor dit bod':'Tip voor deze kaart';
    if(rb)rb.textContent=bid?'Bespreek bieding':'Nabespreking';
