@@ -3723,7 +3723,16 @@ function lead(seat){
   const avail=[0,1,2,3].filter(s=>h.some(c=>suit(c)===s));
   const played=s=>S.tricks.some(t=>suit(t.cards[0].card)===s);
   const dRuff=s=>!nt&&s!==tr&&!D.some(c=>suit(c)===s)&&D.some(c=>suit(c)===tr);
-  const cardFor=s=>{const cs=bySuit(h,s);if(isTop(cs[0],seat))return cs[0];return played(s)?laterCard(cs):(!nt&&s!==tr&&rank(cs[0])===12?cs[0]:leadCard(cs,nt))};
+  const cardFor=s=>{const cs=bySuit(h,s);if(isTop(cs[0],seat))return cs[0];
+    // Oost speelt voor en de dummy speelt als laatste bij: geen honneur voorspelen die de dummy met een hogere kaart pakt (H4 tegen AB in de dummy)
+    const ds=bySuit(D,s);
+    if(seat===1&&played(s)&&cs.length>=2&&rank(cs[0])>=9&&ds.length>=2&&rank(ds[0])>rank(cs[0])&&rank(ds[1])<rank(cs[0])){
+      // echte vork: na A en H is de tweede kaart van de dummy de hoogste die nog over is (bijv. AB tegen H nadat de V al gevallen is)
+      const gone=new Set(S.tricks.flatMap(t=>t.cards.map(x=>x.card)));
+      const between=[...Array(13).keys()].filter(r=>r>rank(ds[1])&&r<rank(cs[0])).some(r=>{const c=s*13+r;return !gone.has(c)&&!h.includes(c)&&!D.includes(c)});
+      if(!between)return cs[cs.length-1];
+    }
+    return played(s)?laterCard(cs):(!nt&&s!==tr&&rank(cs[0])===12?cs[0]:leadCard(cs,nt))};
   const need=Math.max(1,8-S.contract.level-S.ew);
   const tops=avail.filter(s=>s!==tr&&!dRuff(s)&&isTop(bySuit(h,s)[0],seat));
   if(nt){
@@ -3819,6 +3828,10 @@ function follow(seat){
     if(tm.length&&!pSafe){
       let mr=wRuff?rank(w.card):-1;
       if(dA&&!dLs.length&&dTr.length)mr=Math.max(mr,rank(dTr[0]));
+      // de leider speelt nog na ons en kan overtroeven (geen kaart meer in de gevraagde kleur): niet laag troeven,
+      // maar alleen met een troef die hij niet kan overtroeven; anders bijgooien en de troef bewaren
+      const decl=S.contract.decl??2;
+      if(seat%2===1&&after.includes(decl)&&!bySuit(S.hands[decl],ls).length){const dt=bySuit(S.hands[decl],tr);if(dt.length)mr=Math.max(mr,rank(dt[0]))}
       const ru=[...tm].reverse().find(c=>rank(c)>mr);
       if(ru!==undefined)return ru;
     }
