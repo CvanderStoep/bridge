@@ -1751,6 +1751,11 @@ function options0(st,seat){
       ...unb.filter(x=>BID(3,x)>st.last).map(x=>({c:BID(3,x),min:16,test:h=>stopper(h,x)&&!stops(h),d:`stop in ${SU[x]}, zoekt 3SA`,force:1,stopAsk:y,stopEx:[o]})),
       {c:BID(5,y),min:18,sup:y,d:`${SU[y]}-manche: 18+ fitpunten`},{c:BID(3,4),min:16,d:'16+ punten: manche'},{c:PASS,d:'minimum'}];
   }
+  // 6s2. 2♣-opener na second negative, tweede kleur en 4m van partner (8+ fitpunten, slaminteresse): RKCB
+  if(st.opener===seat&&st.openBid===BID(2,3)&&mine.length===3&&his.length===3&&quiet&&st.lastBy===pa&&his[2].e&&/slaminteresse/.test(his[2].e.d||'')&&bL(his[2].c)===4&&bS(his[2].c)>=2&&bS(his[2].c)<4){
+    const t=bS(his[2].c);
+    return [{c:BID(4,4),min:21,sup:t,d:`RKCB met ${SU[t]} als troef`},{c:BID(5,t),d:`${SU[t]}-manche`}];
+  }
   // 6s. 2♣-opener na 2♣-2♦-kleur-second negative (B5C 9.2.3): verder omschrijven, manche (alleen 3M na 2SA mag gepast worden)
   if(st.opener===seat&&st.openBid===BID(2,3)&&mine.length===2&&his.length===2&&his[0].c===BID(2,2)&&quiet&&st.lastBy===pa&&his[1].e&&/second negative/.test(his[1].e.d||'')){
     const y=bS(mine[1].c),R=[];
@@ -2285,7 +2290,8 @@ function options0(st,seat){
     const y1=bS(his[1].c),y2=bS(his[2].c),R=[];
     if(y2<2)R.push({c:BID(4,y2),len:ln(y2,4),d:`4+ ${SU[y2]}: manche`});
     if(y1<2)R.push({c:BID(4,y1),len:ln(y1,3),d:`3+ ${SU[y1]}: manche`});
-    if(y2>=2&&y2<4)R.push({c:BID(5,y2),len:ln(y2,4),test:(h,L)=>!isBal(L),d:`4+ ${SU[y2]}: manche`});
+    if(y2>=2&&y2<4)R.push({c:BID(4,y2),min:8,sup:y2,len:ln(y2,4),test:(h,L)=>!isBal(L),d:`4+ ${SU[y2]}, 8+ fitpunten: slaminteresse`,force:1});
+    if(y2>=2&&y2<4)R.push({c:BID(5,y2),len:ln(y2,4),test:(h,L)=>!isBal(L),d:`4+ ${SU[y2]}, minimaal: manche`});
     if(y1>=2&&y1<4)R.push({c:BID(5,y1),len:ln(y1,3),test:(h,L)=>!isBal(L),d:`3+ ${SU[y1]}: manche`});
     R.push({c:BID(3,4),d:'geen fit: 3SA'});
     if(y1<2)R.push({c:BID(4,y1),d:`terug naar ${SU[y1]}`});
