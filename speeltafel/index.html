@@ -3763,7 +3763,10 @@ function signal(seat,mine,t,ls,tr){
   return sp.length?sp[0]:low;
 }
 function equiv(mine,seat,ok){
-  const out=outstanding(seat).filter(c=>suit(c)===suit(mine[0])).map(rank);
+  // alleen kaarten van spelers die nog moeten bijspelen tellen: een boer in de dummy die al gespeeld heeft
+  // (of bij partner) kan deze slag niet meer winnen, dus V10 achter Bx: de 10 is even goed als de V
+  const done=new Set(S.trick.map(x=>x.seat));
+  const out=[0,1,2,3].filter(i=>i!==seat&&!done.has(i)).flatMap(i=>S.hands[i]).filter(c=>suit(c)===suit(mine[0])).map(rank);
   let i=0;while(i+1<mine.length&&ok(mine[i+1])){const a=rank(mine[i]),b=rank(mine[i+1]);if(out.some(x=>x<a&&x>b))break;i++}
   return mine[i];
 }
