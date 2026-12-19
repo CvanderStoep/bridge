@@ -210,6 +210,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <button data-act="ask" class="pri">Vraag</button>
 <button data-act="tip">Tip voor deze kaart</button>
 <button data-act="sim">Kansen (100 verdelingen)</button>
+<button data-act="dd">Wat zat erin?</button>
 <button data-act="review">Nabespreking</button>
 </div>
 <p class="note" id="coachMsg">Coach wordt verbonden…</p>
@@ -361,21 +362,32 @@ function afterAuction(st){
   feedItem('Jouw biedingen naast de biedcomputer',bidCompare());
   if(!fc||fc.decl%2===1)ddTable(); // NZ speelt niet: dan mag alles open; anders pas na het afspelen
 }
+function ddText(res){
+  const txt=[4,0,1,2,3].map(t=>`${STR[t]} ${res[t]}`).join(' · ');
+  // beste contract: hoogste score; bij gelijke score de manche of het slem (3SA met 10 slagen, niet 4SA), anders het hoogste niveau (3♠, niet 1♠ +2)
+  const game=(l,t)=>l>=6||l>=(t===4?3:t<2?4:5);
+  let best=null,bs=-1;for(const t of [4,0,1,2,3])for(let l=Math.min(7,res[t]-6);l>=1;l--){const sc=score({level:l,strain:t},res[t],S.vul);if(sc>bs||(sc===bs&&game(l,t)&&best.strain===t)){bs=sc;best={level:l,strain:t}}}
+  const over=best&&res[best.strain]>6+best.level?` (+${res[best.strain]-6-best.level})`:'';
+  let s=`Slagen voor Noord-Zuid met de beste leider: ${txt}.${best?` Beste contract: ${ctxt(best)}${over}, ${bs} punten.`:' Geen enkel contract haalbaar.'}`;
+  const fc=S.phase==='bid'?finalContract(bidSt()):S.contract&&S.contract.level?S.contract:null;
+  if(fc&&fc.level){const d=fc.decl??2,ns=d%2===0,tr=ns?res[fc.strain]:res.ew,need=6+fc.level;if(tr!==undefined)
+    s+=` Het geboden contract ${ctxt(fc)} door ${ns?'Noord-Zuid':'Oost-West'}: ${tr} slagen, ${tr>=need?(tr>need?'gemaakt met '+(tr-need)+(tr-need>1?' overslagen':' overslag'):'precies gemaakt'):(need-tr)+' down'}.`}
+  return s+' Double dummy: alle spelers zien alle kaarten, dus perfect spel van beide kanten.'}
 function ddTable(){
-  const my=token,it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','Rekenen…'),H=S.orig.map(h=>[...h]);
+  const ewJ=(()=>{const fc=S.phase==='bid'?finalContract(bidSt()):null;return fc&&fc.decl%2===1?fc.strain+','+fc.decl:''})();
+  if(S.dd&&S.ddKey===S.orig.flat().join()+'|'+ewJ){const it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','');it.p.textContent=ddText(S.dd);return}
+  const my=token,it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','Rekenen…'),H=S.orig.map(h=>[...h]),key=S.orig.flat().join()+'|'+ewJ;
   const alive=()=>my===token&&S;
   const finish=res=>{
     if(!alive()){it.li.remove();return}
-    const txt=[4,0,1,2,3].map(t=>`${STR[t]} ${res[t]}`).join(' · ');
-    const pts=t=>{let b=null;for(let l=7;l>=1;l--)if(res[t]>=6+l){b=l;break}return b};
-    let best=null,bs=-1;for(const t of [4,0,1,2,3]){const l=pts(t);if(l){const sc=score({level:l,strain:t},res[t],S.vul);if(sc>bs){bs=sc;best={level:l,strain:t}}}}
-    it.p.textContent=`Slagen voor Noord-Zuid met de beste leider: ${txt}.${best?` Hoogst scorende contract: ${ctxt(best)} (${res[best.strain]} slagen).`:''} Double dummy: alle spelers zien alle kaarten.`;
-    S.dd=res;
+    S.dd=res;S.ddKey=key;
+    it.p.textContent=ddText(res);
   };
   // één taak = één kleur met één uitkomer (O start = Zuid leider, W start = Noord leider); NZ kiest de beste leider
   const jobs=[];for(const tr of [4,0,1,2,3])for(const ld of [1,3])jobs.push({tr,ld});
+  {const fc=S.phase==='bid'?finalContract(bidSt()):null;if(fc&&fc.decl%2===1)jobs.push({tr:fc.strain,ld:(fc.decl+1)%4,ew:true})} // hun contract: NZ komt uit
   const got={};let done=0;
-  const put=(j,v)=>{got[j.tr]=Math.max(got[j.tr]??0,v);done++;
+  const put=(j,v)=>{if(j.ew)got.ew=13-v;else got[j.tr]=Math.max(got[j.tr]??0,v);done++;
     if(alive())it.p.textContent=`Rekenen… ${Math.round(done*100/jobs.length)}%`;
     if(done===jobs.length)finish(got)};
   const one=j=>{const mk=ddSolver(H,j.tr<4?j.tr:-1);let lo=0,hi=13;while(lo<hi){const m=(lo+hi+1)>>1;if(mk([],m,j.ld))lo=m;else hi=m-1}return lo};
@@ -4085,6 +4097,7 @@ document.addEventListener('click',e=>{
   else if(!sample&&a==='review')rulePlayReview();
   else if(a==='ask'){const q=$('q').value.trim();if(q){coach('Jouw vraag: '+q,`Beantwoord deze vraag van de speler: "${q}". Hoogstens 120 woorden.`,S.done,'default');$('q').value=''}}
   else if(a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4;(me?runSim():Promise.resolve(null)).then(r=>coach('Tip',me?`${SEAT[S.turn]} is aan de beurt. Welke kaart raad je aan en waarom? Geef de redenering kort (tellen, plan, kans). Hoogstens 80 woorden.`:'Geef een korte tip over hoe de leider nu verder moet denken. Hoogstens 80 woorden.',S.done,'complex',simText(r)))}
+  else if(a==='dd'){if(S.phase==='bid'&&!auctionOver(bidSt()))feedItem('Wat zat erin?','Dit kan zodra de bieding klaar is.');else ddTable()}
   else if(a==='sim'){if(!S||S.done||!(S.turn===0||S.turn===2))feedItem('Kansen','Dit kan alleen als Noord of Zuid aan de beurt is.');else runSim(true)}
   else if(a==='review')coach('Nabespreking',S.done?reviewTask:'Het spel is nog bezig. Bespreek kort hoe de leider het tot nu toe heeft gespeeld en wat de beste voortzetting is, alleen vanuit wat de leider kan zien. Hoogstens 150 woorden.',S.done,'default');
   else if(a==='copy'){const txt=toPBN(S.orig);$('pbn').value=txt;navigator.clipboard?.writeText(txt).then(()=>{$('pbnmsg').textContent='Gekopieerd.'},()=>{$('pbnmsg').textContent='Kopiëren lukte niet; selecteer de tekst hierboven.'})}
