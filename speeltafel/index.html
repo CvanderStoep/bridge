@@ -1754,7 +1754,7 @@ function options0(st,seat){
   // 6s. 2♣-opener na 2♣-2♦-kleur-second negative (B5C 9.2.3): verder omschrijven, manche (alleen 3M na 2SA mag gepast worden)
   if(st.opener===seat&&st.openBid===BID(2,3)&&mine.length===2&&his.length===2&&his[0].c===BID(2,2)&&quiet&&st.lastBy===pa&&his[1].e&&/second negative/.test(his[1].e.d||'')){
     const y=bS(mine[1].c),R=[];
-    for(const x of [0,1,2,3])if(x!==y){const l=cheapest(st,x);if(l<=3)R.push({c:BID(l,x),len:ln(x,4),test:(h,L)=>x<2||L[0]<4&&L[1]<4,d:`tweede kleur: 4+ ${SU[x]}, mancheforcing`,force:1})}
+    for(const x of [0,1,2,3])if(x!==y){const l=cheapest(st,x);if(l<=3)R.push({c:BID(l,x),len:ln(x,4),test:(h,L)=>x<2||[0,1].every(z=>z===y||L[z]<4),d:`tweede kleur: 4+ ${SU[x]}, mancheforcing`,force:1})}
     if(y<2)R.push({c:BID(4,y),len:ln(y,6),d:`6+ ${SU[y]}: manche`},{c:BID(3,y),len:ln(y,5),d:`5+ ${SU[y]}, minimum (partner mag passen)`});
     else R.push({c:BID(5,y),len:ln(y,6),test:(h,L)=>[0,1,2,3].some(x=>x!==y&&!stopper(h,x)),d:`6+ ${SU[y]}: manche`});
     R.push({c:BID(3,4),d:'manche in SA'});
