@@ -3800,7 +3800,9 @@ function follow(seat){
       return equiv(mine,seat,beats);
     }
     const led=t[0].card;
-    if(rank(led)>=9&&!wRuff){const touch=t[0].seat===0&&dLs.some(c=>rank(c)===rank(led)-1);if(!touch)return win[0]}
+    // een gespeelde 10 dekken met twee honneurs (HV, HB, VB ...) of honneur + 9: dat promoveert een kaart voor ons
+    const cover10=rank(led)===8&&(mine.filter(c=>rank(c)>8).length>=2||(mine.some(c=>rank(c)>8)&&mine.some(c=>rank(c)===7)));
+    if((rank(led)>=9||cover10)&&!wRuff){const touch=t[0].seat===0&&dLs.some(c=>rank(c)===rank(led)-1);if(!touch)return win[0]}
     return low;
   }
   if(tr>=0){
