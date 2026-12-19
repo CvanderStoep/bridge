@@ -3796,7 +3796,16 @@ function follow(seat){
     if(pos===3)return win[0];
     if(pos===2){
       if(pw&&rank(w.card)>=9)return sig();
-      if(dA){if(dLs.length){const nd=win.filter(c=>rank(c)>rank(dLs[0]));return nd.length?nd[0]:sig()}if(dTr.length&&ls!==tr)return sig();return win[0]}
+      if(dA){if(dLs.length){const nd=win.filter(c=>rank(c)>rank(dLs[0]));if(nd.length)return nd[0];
+        // de leider wint met een honneur (10+) en de dummy heeft een hogere kaart: dekken, zodat de dummy zijn hoge kaart
+        // moet opofferen en de kaart van de leider geen slag maakt, als daarna onze kaarten de baas zijn (bijv. W V87 na Z B, dummy A4)
+        const lb=w.card,cv=win[0];
+        if(!pw&&rank(lb)>=8&&!wRuff&&cv!==undefined){
+          const gone=new Set([lb,cv,dLs[0]]),ours=[...S.hands[seat],...S.hands[p]].filter(c=>suit(c)===ls&&!gone.has(c)),theirs=[...S.hands[0],...S.hands[w.seat]].filter(c=>suit(c)===ls&&!gone.has(c));
+          const ourTop=Math.max(-1,...ours.map(rank)),theirTop=Math.max(-1,...theirs.map(rank));
+          if(rank(lb)>=9||ourTop>theirTop)return cv; // boer of hoger altijd dekken (honneur op honneur), een 10 alleen als het promoveert
+        }
+        return sig()}if(dTr.length&&ls!==tr)return sig();return win[0]}
       return equiv(mine,seat,beats);
     }
     const led=t[0].card;
