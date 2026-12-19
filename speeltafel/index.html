@@ -1418,7 +1418,8 @@ function options0(st,seat){
   if(st.opener>=0&&side(st.opener)!==side(seat)&&mine.length===1&&his.length===2&&his[0].c===DBL&&st.lastBy===pa&&bS(st.last)<4&&!oppSuits.has(bS(st.last))&&bS(st.last)!==bS(mine[0].c)){
     const y=bS(st.last),th=[...oppSuits],l=bL(st.last);
     return [{c:BID(gameLv(y),y),min:8,sup:y,len:ln(y,3),d:`3+ ${SU[y]}, 8+ fitpunten: manche`},{c:BID(l+1,y),min:5,max:7,sup:y,len:ln(y,3),test:()=>l+1<gameLv(y),d:`3+ ${SU[y]}, 5-7 fitpunten`},
-      {c:BID(3,4),min:l>=3?6:8,test:h=>th.every(x=>stopper(h,x))&&BID(3,4)>st.last,d:'stop in hun kleur: 3SA'},{c:PASS,d:'geen fit, zwak'}].filter(x=>x.c<0||x.c>st.last);
+      {c:BID(3,4),min:l>=3?6:8,test:h=>th.every(x=>stopper(h,x))&&BID(3,4)>st.last,d:'stop in hun kleur: 3SA'},
+      ...(bS(mine[0].c)<4&&!oppSuits.has(bS(mine[0].c))?(m=>[{c:BID(cheapest(st,m),m),len:ln(m,6),test:(h,L)=>L[y]<=1&&cheapest(st,m)<=(L[m]>=7?3:2),d:`misfit: eigen 6+ ${SU[m]} herhalen, kort in ${SU[y]}`}])(bS(mine[0].c)):[]),{c:PASS,d:'geen fit, zwak'}].filter(x=>x.c<0||x.c>st.last);
   }
   // 6e3. advancer na zijn antwoord en een doorbiedende tegenpartij: met fit en kracht één keer hoger, anders pas
   if(st.opener>=0&&side(st.opener)!==side(seat)&&mine.length===1&&his.length===2&&st.lastBy!==pa&&side(st.lastBy)!==side(seat)&&his[1].c>=0&&bS(his[1].c)<4&&!st.dbl){
@@ -2739,7 +2740,8 @@ function options0(st,seat){
     const unbid=[0,1,2,3].filter(s=>!oppSuits.has(s));
     const theirs=[...oppSuits];
     const stopAll=h=>theirs.every(s=>stopper(h,s));
-    const rhoBid=st.lastBy===rho;
+    // rechts bood iets ná partners bod (vrij bod); niet als rechts de opener was en partner beschermend doubleerde: (1♥) pas (pas) X (pas) ?
+    const lastBid=[...st.calls].reverse().find(x=>x.c>=0),rhoBid=!!lastBid&&lastBid.seat===rho&&st.calls.indexOf(lastBid)>st.calls.indexOf(pc);
     const ts=theirs.length?bS(oppBids[0].c):4;
     if(pc.c===DBL&&his.length===1){
       const lastC=st.calls[st.calls.length-1],xx=lastC&&lastC.seat===rho&&lastC.c===RDBL;
@@ -3064,8 +3066,10 @@ function ctxOpts(st,seat){
     }
     // E3. zwakke herhaling van partner op tweeniveau (max 10)
     if(bL(plast.c)===2&&y<4&&prev&&py(prev)===y&&P.max<=10&&!(plast.e&&plast.e.force)){
-      if(y<2)R.push({c:BID(4,y),len:ln(y,2),min:17,d:'17+ met steun: manche'},{c:BID(3,y),len:ln(y,2),min:15,max:16,d:'15-16: invitatie'});
-      R.push({c:BID(2,4),min:17,test:(h,L)=>isBal(L)&&BID(2,4)>st.last,d:'17+ SA-verdeling'},{c:PASS,d:'pas'});
+      // partner kan ook nul hebben (gedwongen antwoord op een doublet): dan meer nodig
+      const sh=Math.min(5,Math.max(0,6-(P.min||0)));
+      if(y<2)R.push({c:BID(4,y),len:ln(y,2),min:17+sh,d:`${17+sh}+ met steun: manche`},{c:BID(3,y),len:ln(y,2),min:15+sh,max:16+sh,d:`${15+sh}-${16+sh}: invitatie`});
+      R.push({c:BID(2,4),min:17+sh,test:(h,L)=>isBal(L)&&BID(2,4)>st.last,d:'17+ SA-verdeling'},{c:PASS,d:'pas'});
       return R;
     }
     // E4. negatief doubleerder na het antwoord van de opener
