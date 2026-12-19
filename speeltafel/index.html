@@ -24,6 +24,12 @@ header .copy{white-space:nowrap;font-size:.85em;opacity:.8}
 .card-link{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:inherit;text-decoration:none;font-weight:600;align-self:center}
 .card-link:hover{background:rgba(255,255,255,.14)}
 .card-link::after{content:"↗";margin-left:6px}
+.cards{display:inline-flex;align-items:stretch;align-self:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:rgba(255,255,255,.07)}
+.cards>span{display:inline-flex;align-items:center;padding:0 12px;font-weight:700;border-right:1px solid var(--line)}
+.cards .card-link{border:0;border-radius:0;background:none;font-weight:600}
+.cards .card-link+.card-link{border-left:1px solid var(--line)}
+.cards .card-link:hover{background:rgba(255,255,255,.14)}
+.cards [hidden]{display:none}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:12px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
 @media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 330px}}
 #table{background:radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2));border:10px solid var(--rim);border-radius:28px;box-shadow:inset 0 0 40px rgba(0,0,0,.35),0 12px 30px rgba(0,0,0,.35);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);grid-template-areas:"n n n" "w c e" "s s s";gap:8px;padding:14px 10px 18px}
@@ -182,7 +188,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <header>
 <h1>Bridge speeltafel</h1>
 <p>Bied een spel als Zuid met de computer als partner, volgens Berry5 voor Clubspelers, en speel het daarna af als Noord-Zuid het contract krijgen. Oost en West bieden en verdedigen met de Berry5-afspraken. <span class="copy">© 2026 Carlo van der Stoep</span></p>
-<a class="card-link" href="https://claude.ai/artifact/5MS9TKA1vc67LMJLjjgY2o" target="_blank" rel="noopener">Systeemkaart</a>
+<div class="cards" role="group" aria-label="Systeemkaart"><span>Systeemkaart</span><a class="card-link" id="skBig" href="https://claude.ai/artifact/5MS9TKA1vc67LMJLjjgY2o" target="_blank" rel="noopener">uitgebreid</a><a class="card-link" id="skSmall" href="../systeemkaart/klein.html" target="_blank" rel="noopener" hidden>zakformaat</a></div>
 </header>
 <main>
 <div class="left">
@@ -4104,7 +4110,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 window.__bt={get S(){return S},ctxOpts,options,chooseCall,explainCall,auctionState,newAState,applyCall,toAct,auctionOver,legalCall,finalContract,callTxt,newGame,legal,play,ai,schedule,analyse,sit,ddMake,simulate,candidates,DDF};
 }
 </script>
-<script>{const l=document.querySelector('.card-link');if(l&&!/claude\.ai$/.test(location.hostname)&&location.protocol.startsWith('http'))l.href='../systeemkaart/'}</script>
+<script>{if(!/claude\.ai$/.test(location.hostname)&&location.protocol.startsWith('http')){document.getElementById('skBig').href='../systeemkaart/';document.getElementById('skSmall').hidden=false}}</script>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
 if(/\.github\.io$/.test(location.hostname)){const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}
 </script>
