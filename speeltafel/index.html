@@ -889,6 +889,31 @@ function options0(st,seat){
       if(V.length)return V.map(o=>({...o,min:o.min!=null?Math.max(0,o.min+sh):o.min,max:o.max!=null&&o.max<37?o.max+sh:o.max,kmax:o.kmax!=null?o.kmax+sh:o.kmax}));
     }
   }
+  // na onze 2♣-opening (mancheforcing) en een tussenbod onder onze manche: nooit laten spelen; steun, eigen kleur, 3SA, strafdoublet of een forcing pas
+  if(!st.virt&&st.openBid===BID(2,3)&&side(st.opener)===side(seat)&&st.lastBy>=0&&side(st.lastBy)!==side(seat)&&st.last>=0&&!st.dbl){
+    const ourB=st.calls.filter(x=>side(x.seat)===side(seat)&&x.c>=0),oc=st.calls.filter(x=>x.seat===st.opener&&x.c>=0);
+    const hi=ourB[ourB.length-1],nat=x=>x&&x.c>=0&&bS(x.c)<4&&!/afwacht|sterkste opening|negati|kunstmatig|RKCB|azen|sleutel|cuebid/i.test((x.e&&x.e.d)||'');
+    const sa2=oc.length>=2&&oc[1].c===BID(2,4);
+    if(oc.length>=2&&!sa2&&hi&&bL(hi.c)<gameLv(bS(hi.c))&&st.last>hi.c){
+      const t=bS(st.last),R=[],pl=[...st.calls].reverse().find(x=>x.seat===pa),pn=[...his].reverse().find(nat),mn=[...mine].reverse().find(nat);
+      const lvl=s=>{const g=BID(gameLv(s),s);return g>st.last?g:cheapest(st,s)<=5?BID(cheapest(st,s),s):-9};
+      if(pn){const y=bS(pn.c);if(y!==t&&lvl(y)>0)R.push({c:lvl(y),len:ln(y,y<2?3:4),d:`steun ${SU[y]}: manche (2♣ is mancheforcing)`})}
+      for(const s of [0,1,2,3])if(s!==t&&lvl(s)>0&&(mn&&bS(mn.c)===s?true:!(pn&&bS(pn.c)===s)))R.push({c:lvl(s),len:ln(s,6),test:(h,L)=>L[s]===Math.max(...L),d:`eigen 6+ ${SU[s]}: manche`});
+      if(mn){const s=bS(mn.c);if(s!==t&&cheapest(st,s)<=gameLv(s))R.push({c:BID(cheapest(st,s),s),len:ln(s,5),test:()=>seat===st.opener&&BID(cheapest(st,s),s)>st.last,d:`tweede keer ${SU[s]}: 5+ kaarten, forcing`,force:1})}
+      if(t<4)R.push({c:BID(3,4),test:h=>BID(3,4)>st.last&&stopper(h,t),d:`stop in ${SU[t]}: 3SA`});
+      if(t<4)R.push({c:DBL,test:(h,L)=>L[t]>=4||(L[t]>=3&&seat===st.opener),d:`strafdoublet: lengte in ${SU[t]}, wij hebben de kracht`});
+      R.push({c:PASS,test:()=>pl&&pl.c>=0,d:'forcing pas: partner beslist (2♣ is mancheforcing)'});
+      R.push({c:DBL,d:'strafdoublet: wij hebben de kracht (2♣-opening)'});
+      return R;
+    }
+  }
+  // na ons eigen uitkomstdoublet (op hun transfer/Stayman/2♣): geen nieuwe kracht te tonen; alleen met een 6+-kaart nog eens concurreren
+  if(mine.length===1&&mine[0].c===DBL&&mine[0].e&&/uitkomstdoublet/.test(mine[0].e.d||'')&&st.lastBy>=0){
+    const pb=[...st.calls.slice(0,st.calls.indexOf(mine[0]))].reverse().find(x=>x.c>=0),t=pb?bS(pb.c):4;
+    const raised=t<4&&his.some(x=>x.c>=0&&bS(x.c)===t),R=[];
+    if(t<4&&!st.dbl){const l=cheapest(st,t);if(l<=(raised?4:3)&&side(st.lastBy)!==side(seat))R.push({c:BID(l,t),len:ln(t,6),test:()=>BID(l,t)>st.last,d:`6+ ${SU[t]}: concurreert nog eens`})}
+    R.push({c:PASS,d:raised?'uitkomstdoublet gedaan, partner heeft al verhoogd: pas':'uitkomstdoublet gedaan: pas'});return R;
+  }
   // antwoorder na een beschermend doublet van de opener
   if(st.opener===pa&&mine.length===0&&his.length===2&&his[1].c===DBL&&his[1].e&&/beschermend/.test(his[1].e.d||'')){
     const t=bS(st.last),o=bS(st.openBid),un=[0,1,2,3].filter(x=>!oppSuits.has(x)&&x!==o);
