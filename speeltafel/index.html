@@ -907,6 +907,15 @@ function options0(st,seat){
       return R;
     }
   }
+  // 1SA-(Landy 2♣)-2♥/♠ (stop in die kleur, niet in de andere; mancheforcing): opener zoekt de manche, past nooit
+  if(st.opener===seat&&st.openBid===BID(1,4)&&mine.length===1&&his.length===1&&his[0].e&&/^stop in .*niet in .*mancheforcing/.test(his[0].e.d||'')){
+    const x=bS(his[0].c),o=1-x,R=[];
+    if(st.last>BID(his[0].c<0?0:bL(his[0].c),x)&&bS(st.last)===o&&!st.dbl)R.push({c:DBL,test:(h,L)=>L[o]>=4&&stopper(h,o),d:`strafdoublet: 4+ ${SU[o]} met stop`});
+    R.push({c:BID(3,4),test:h=>stopper(h,o)&&BID(3,4)>st.last,d:`stop in ${SU[o]}: 3SA`});
+    for(const m of [2,3]){const l=cheapest(st,m);if(l<=4)R.push({c:BID(l,m),len:ln(m,4),test:(h,L)=>L[m]>=L[5-m],d:`geen stop in ${SU[o]}: 4+ ${SU[m]}, mancheforcing`,force:1})}
+    R.push({c:BID(3,4),test:()=>BID(3,4)>st.last,d:'3SA'});
+    return R;
+  }
   // na ons eigen uitkomstdoublet (op hun transfer/Stayman/2♣): geen nieuwe kracht te tonen; alleen met een 6+-kaart nog eens concurreren
   if(mine.length===1&&mine[0].c===DBL&&mine[0].e&&/uitkomstdoublet/.test(mine[0].e.d||'')&&st.lastBy>=0){
     const pb=[...st.calls.slice(0,st.calls.indexOf(mine[0]))].reverse().find(x=>x.c>=0),t=pb?bS(pb.c):4;
