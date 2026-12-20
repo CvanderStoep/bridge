@@ -2737,6 +2737,12 @@ function options0(st,seat){
   // 9. partner deed een volgbod of doublet; eerste bod van de advancer (B5C H11-13)
   if(st.opener>=0&&side(st.opener)!==side(seat)&&mine.length===0&&his.length>=1){
     const pc=his[his.length-1],O2=[];
+    // partner doubleerde hun conventionele bod (transfer/Stayman) voor de uitkomst: geen informatiedoublet
+    if(pc.c===DBL&&pc.e&&/uitkomstdoublet/.test(pc.e.d||'')){
+      const pb=[...st.calls.slice(0,st.calls.indexOf(pc))].reverse().find(x=>x.c>=0),t=pb?bS(pb.c):4;
+      const R9=[];if(t<4){const l=cheapest(st,t);if(l<=3)R9.push({c:BID(l,t),len:ln(t,4),test:()=>BID(l,t)>st.last,d:`4+ ${SU[t]}: samen 9+ kaarten, concurreert`})}
+      R9.push({c:PASS,d:'partner doubleerde voor de uitkomst: pas'});return R9;
+    }
     const unbid=[0,1,2,3].filter(s=>!oppSuits.has(s));
     const theirs=[...oppSuits];
     const stopAll=h=>theirs.every(s=>stopper(h,s));
@@ -3340,8 +3346,8 @@ function ctxOpts(st,seat){
       R.push({c:BID(cheapest(st,s),s),test:(h,L)=>fitLen(L,s)>=9&&cheapest(st,s)<=Math.min(fitLen(L,s)-6,gameLv(s)-1),d:`fit van 9+ kaarten: concurreert (wet van het totaal aantal slagen)`});
     }
     const os=[...oppSuits];
-    R.push({c:BID(3,4),test:(h,L,p)=>p+P.min>=25&&BID(3,4)>st.last&&os.every(x=>stopper(h,x)),d:'samen manchewaarden met stop: 3SA'});
     R.push(...[0,1].map(M=>({c:BID(4,M),len:ln(M,6),test:(h,L,p)=>p+P.min>=24&&BID(4,M)>st.last&&!oppSuits.has(M),d:`6+ ${SU[M]}, samen manchewaarden`})));
+    R.push({c:BID(3,4),test:(h,L,p)=>p+P.min>=25&&BID(3,4)>st.last&&os.every(x=>stopper(h,x)),d:'samen manchewaarden met stop: 3SA'});
     R.push(...[0,1,2,3].map(x=>({c:BID(cheapest(st,x),x),len:ln(x,7),test:(h,L,p)=>(p>=15||L[x]>=8)&&mine.some(y=>y.c>=0&&bS(y.c)===x)&&cheapest(st,x)<=gameLv(x),d:`7+ ${SU[x]}`})));
     if(st.openBid===BID(2,3)&&st.opener===seat)R.push(...[0,1,2,3].filter(x=>!oppSuits.has(x)&&!mine.some(y=>y.c>=0&&bS(y.c)===x)).map(x=>({c:BID(cheapest(st,x),x),len:ln(x,6),test:()=>cheapest(st,x)<=gameLv(x),d:`tweede 6+ kleur ${SU[x]}`})));
     R.push(...[0,1,2,3].map(x=>({c:BID(cheapest(st,x),x),len:ln(x,5),min:8,test:()=>!mine.length&&!oppSuits.has(x)&&cheapest(st,x)<=2,d:`vrij bod: 5+ ${SU[x]}`})));
