@@ -3920,13 +3920,23 @@ function lead(seat){
     }
     return played(s)?laterCard(cs):(!nt&&s!==tr&&rank(cs[0])===12?cs[0]:leadCard(cs,nt))};
   const need=Math.max(1,8-S.contract.level-S.ew);
+  // signaal van partner in de eerste slag van een kleur die ik voorspeelde: hoog = aan, laag = af (alleen met wat ik kan zien)
+  const sig=s=>{const t=S.tricks.find(x=>x.cards[0].seat===seat&&suit(x.cards[0].card)===s);if(!t)return 0;
+    const pc=t.cards.find(x=>x.seat===p);if(!pc||suit(pc.card)!==s||t.winner===p)return 0;
+    {const before=t.cards.slice(0,t.cards.indexOf(pc)),bw=trickWinner(before,tr);if(bw.seat!==seat&&trickWinner([...before,pc],tr).seat===p)return 0} // derde hand hoog om te winnen: geen signaal
+    const r=rank(pc.card);if(r>=10)return 1;
+    const seen=new Set([...h,...D,...S.tricks.flatMap(x=>x.cards.map(y=>y.card)),...S.trick.map(y=>y.card)]);
+    let lower=0;for(let q=0;q<r;q++)if(!seen.has(s*13+q))lower++;
+    if(r<=4)return -1;if(lower>=2)return 1;return 0};
   const tops=avail.filter(s=>s!==tr&&!dRuff(s)&&isTop(bySuit(h,s)[0],seat));
   if(nt){
     if(tops.length>=need)return bySuit(h,tops[0])[0];
+    const myA=S.led[seat].find(s=>avail.includes(s)&&sig(s)>0);if(myA!==undefined)return cardFor(myA); // partner moedigde aan
     const ps=S.led[p].find(s=>avail.includes(s));if(ps!==undefined)return cardFor(ps);
     const my=S.led[seat].find(s=>avail.includes(s)&&bySuit(h,s).length>=2);if(my!==undefined)return cardFor(my);
   }else{
     if(tops.length)return bySuit(h,tops[0])[0];
+    const myA=S.led[seat].find(s=>avail.includes(s)&&s!==tr&&!dRuff(s)&&sig(s)>0);if(myA!==undefined)return cardFor(myA); // partner moedigde aan
     const tm=bySuit(h,tr);
     const single=avail.find(s=>s!==tr&&bySuit(h,s).length===1&&rank(bySuit(h,s)[0])<10&&!played(s));
     if(single!==undefined&&tm.length&&tm.length<=3)return bySuit(h,single)[0];
@@ -3940,6 +3950,7 @@ function lead(seat){
     if(seat===3)sc+=ds.length&&!isTop(ds[0],0)?hcp(ds):0;else sc-=hcp(ds)*1.5;
     if(dRuff(s))sc-=25;
     if(s===tr)sc-=6;
+    {const g=S.led[seat].includes(s)?sig(s):0;if(g<0&&!nt)sc-=15;else if(g>0)sc+=12} // signaal van partner (af alleen tegen troef)
     if(!played(s)){if(r.includes(11)&&!r.includes(12)&&!r.includes(10))sc-=6;if(!nt&&r.includes(12)&&!r.includes(11))sc-=8;if(r.includes(10)&&!r.includes(11)&&!r.includes(9))sc-=4}
     if(nt)sc+=cs.length*2;
     if(sc>bs){bs=sc;best=s}
