@@ -873,7 +873,17 @@ function penOpts(st,seat){
   }
   return R;
 }
-function options(st,seat){const P=penOpts(st,seat),O=options0(st,seat);return P.length?[...P,...O]:O}
+function options(st,seat){const P=penOpts(st,seat),O=options0(st,seat);return artDbl(st,seat,P.length?[...P,...O]:O)}
+// B5C H22: een doublet op een kunstmatig bod van de tegenpartij (Stayman, transfer, vierde kleur, azen vragen, ...) is een uitkomstdoublet: goede 5+-kaart in die kleur. Niet bij een tweekleurenbod (Landy, unusual, upper cuebid).
+const ART_RE=/Stayman:|Jacoby-transfer|vierde kleur: vraagbod|RKCB|azen vragen|sleutelkaart|afwachtbod|sterkste opening|Checkback|splinter|advance cue|controlebod|geen hoge 4-kaart/,TWO_RE=/Landy|unusual|upper cuebid|beide|5-5 in/;
+function artDbl(st,seat,O){
+  const last=st.calls[st.calls.length-1];
+  if(!last||last.c<0||side(last.seat)===side(seat)||st.dbl||!last.e)return O;
+  const d=last.e.d||'';if(!ART_RE.test(d)||TWO_RE.test(d))return O;
+  const t=bS(last.c),R=O.filter(o=>o.c!==DBL||/uitkomst/.test(o.d||''));
+  if(t<4&&!R.some(o=>o.c===DBL))R.unshift({c:DBL,len:ln(t,5),test:h=>bySuit(h,t).filter(c=>rank(c)>=10).length>=2,d:`uitkomstdoublet: goede 5+ ${SU[t]}`});
+  return R;
+}
 function options0(st,seat){
   const pa=(seat+2)%4,lho=(seat+1)%4,rho=(seat+3)%4;
   const mine=nonPass(st,seat),his=nonPass(st,pa);
