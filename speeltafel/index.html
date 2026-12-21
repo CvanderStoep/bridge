@@ -1749,7 +1749,7 @@ function options0(st,seat){
   if(st.opener>=0&&side(st.opener)!==side(seat)&&mine.length===1&&mine[0].c===BID(2,4)&&his.length===2&&st.lastBy===pa&&bL(his[1].c)===3&&bS(his[1].c)===bS(his[0].c))return [{c:PASS,d:'partner heeft een minimum: pas'}];
   // SA-opener na een doublet op de transfer (B5C 18.2)
   if(st.opener===seat&&st.openBid===BID(1,4)&&mine.length===1&&his.length===1&&(his[0].c===BID(2,2)||his[0].c===BID(2,1))&&st.dbl===1&&side(st.dblBy)!==side(seat)){
-    const M=his[0].c===BID(2,2)?1:0;return [{c:BID(2,M),len:ln(M,3),d:`3+ ${SU[M]}: transfer uitgevoerd`},{c:PASS,d:'2-kaart: partner beslist'}];
+    const M=his[0].c===BID(2,2)?1:0;return [{c:BID(2,M),d:`transfer uitgevoerd: het uitkomstdoublet wordt genegeerd`}];
   }
   // opener na zijn sprong in een nieuwe kleur (17-21) en steun van partner
   if(st.opener===seat&&mine.length===2&&mine[1].e&&/sprong in nieuwe kleur: 4\+/.test(mine[1].e.d||'')&&his.length===2&&bS(his[1].c)===bS(mine[1].c)&&st.lastBy===pa){
@@ -1930,9 +1930,9 @@ function options0(st,seat){
     if(negX&&ts<4&&!canPass){ // na een negatief doublet van partner (17.2)
       const Ms=[0,1].filter(x=>x!==o&&!oppSuits.has(x)),hi=bL(ov[ov.length-1].c)>=2;
       for(const T of Ms){const l=lv(T);
-        O.push({c:BID(4,T),min:l>=3?16:18,sup:T,len:ln(T,4),test:()=>l<=4,d:`4+ ${SU[T]}: manche`});
+        O.push({c:BID(4,T),min:l>=3?15:18,sup:T,len:ln(T,4),test:()=>l<=4,d:`4+ ${SU[T]}: manche`});
         if(l<=2)O.push({c:BID(l+1,T),min:15,max:17,sup:T,len:ln(T,4),d:`4+ ${SU[T]}: 15-17 fitpunten`});
-        O.push({c:BID(Math.max(2,l),T),min:11,max:l>=3?15:14,sup:T,len:ln(T,4),test:()=>Math.max(2,l)<=3,d:`4+ ${SU[T]}: 11-${l>=3?15:14} fitpunten`});}
+        O.push({c:BID(Math.max(2,l),T),min:11,max:14,sup:T,len:ln(T,4),test:()=>Math.max(2,l)<=3,d:`4+ ${SU[T]}: 11-14 fitpunten`});}
       O.push(...SAopts(1),...cue(hi?16:18),...newSuits(1,-1),...ownSuit());
       for(const T of Ms)if(lv(T)===1)O.push({c:BID(1,T),max:14,len:ln(T,3),d:`noodbod: 3-kaart ${SU[T]}, geen ander bod`});
       if(lv(o)<=2)O.push({c:cheap(o),max:14,len:ln(o,5),d:`${SU[o]} herhaald`});
@@ -3237,7 +3237,7 @@ function ctxOpts(st,seat){
     const y=bS(his[0].c);
     R.push({c:BID(gameLv(y),y),test:(h,L,p)=>L[y]>=4&&p+sPts(h,L,y,P.len[y])>=21&&BID(gameLv(y),y)>st.last,d:'4+ steun, FP 21+: manche'},{c:BID(Math.min(cheapest(st,y)+1,3),y),test:(h,L,p)=>L[y]>=4&&p+sPts(h,L,y,P.len[y])>=18&&BID(Math.min(cheapest(st,y)+1,3),y)>st.last,d:'4+ steun, FP 18-20'});
     R.push(...[0,1,2,3].filter(x=>x!==y&&!oppSuits.has(x)).map(x=>({c:BID(cheapest(st,x)+(cheapest(st,x)<=2?1:0),x),len:ln(x,6),min:19,test:()=>cheapest(st,x)<=3,d:`eigen 6+ ${SU[x]}, 19+`})),...[0,1,2,3].filter(x=>x!==y&&!oppSuits.has(x)).map(x=>({c:BID(cheapest(st,x),x),len:ln(x,6),test:()=>cheapest(st,x)<=3,d:`eigen 6+ ${SU[x]}`})));
-    R.push({c:BID(cheapest(st,y),y),test:(h,L,p)=>L[y]>=4&&p+sPts(h,L,y,P.len[y])>=15&&cheapest(st,y)<=3,d:'4+ steun, FP 15-17'},{c:BID(cheapest(st,y),y),test:(h,L,p)=>L[y]===3&&p>=17&&cheapest(st,y)<=2&&!us({seat:st.lastBy})&&st.last>his[0].c,d:'3-kaart steun, 17+: concurreert op tweeniveau'},{c:PASS,d:'pas'});
+    R.push({c:BID(cheapest(st,y),y),test:(h,L,p)=>L[y]>=4&&p+sPts(h,L,y,P.len[y])>=15&&cheapest(st,y)<=3,d:'4+ steun, FP 15-17'},{c:PASS,d:'pas'});
     return R;
   }
   // H3. ons bod op éénniveau is gedoubleerd
