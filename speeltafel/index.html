@@ -133,6 +133,23 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 .auc td button:hover,.auc td button:focus-visible{background:rgba(255,255,255,.14)}
 .auc td button.r span{color:#ff7d86}
 .auc td.q{color:var(--brass);font-weight:700}
+#leadDlg{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px 18px;width:min(560px,94vw)}
+#leadDlg::backdrop{background:rgba(0,0,0,.55)}
+#leadDlg .lh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+#leadDlg .lg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center}
+#leadDlg .lhand{font-size:15px;line-height:1.55}
+#leadDlg .lhand small{display:block;font-size:12px;color:var(--mute)}
+#leadDlg .lhand b{display:inline-block;width:1.2em}
+#leadDlg .red{color:#ff7d86}
+#leadDlg .lc{background:var(--brass);color:#1b1204;border-radius:4px;padding:0 4px;font-weight:700}
+#leadDlg .lmid{text-align:center;font-size:12px;color:var(--mute)}
+#leadDlg .lmid div{font-size:26px;font-weight:700;color:var(--ink)}
+#leadDlg .auc.aucs{width:auto;margin:0 0 0 auto;font-size:13px;align-self:start}
+#leadDlg .auc.aucs th{font-size:11px;padding:2px 6px;width:auto}
+#leadDlg .auc.aucs td{height:20px;padding:0 3px;font-weight:600}
+#leadDlg .auc.aucs .r span{color:#ff7d86}
+#bLead[hidden]{display:none}
+#leadDlg .lwhy{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--mute);font-size:14px;line-height:1.55}
 .bbox{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;width:min(100%,280px)}
 .bbox button,.bsp button{min-height:32px;padding:0 4px;font-size:15px;border-radius:7px;background:var(--paper);color:#161616;border-color:#c9c1b1}
 .bbox button.r span{color:var(--red)}
@@ -216,6 +233,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <p class="note" id="coachMsg">Coach wordt verbonden…</p>
 <ol id="feed"></ol>
 </section>
+<dialog id="leadDlg" aria-label="Uitkomst van West"></dialog>
 </div>
 <aside>
 <div class="ct"><span class="big" id="ctr"></span><small id="ctd"></small></div>
@@ -225,6 +243,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <div class="btns">
 <button data-act="undo" id="bUndo">Terug</button>
 <button data-act="show" id="bShow">Toon alle kaarten</button>
+<button data-act="leadview" id="bLead" hidden>Uitkomst bekijken</button>
 <button data-act="restart">Opnieuw spelen</button>
 <button data-act="new" class="pri">Nieuw spel</button>
 </div>
@@ -3884,24 +3903,53 @@ function leadInfo(seat){
   leadInfoCache={key,v};
   return v;
 }
-function openingLeadFrom(h,seat=3){
+function openingLeadFrom(h,seat=3,info=null){
   const tr=trump(),nt=tr<0,trn=nt?0:bySuit(h,tr).length;
   const I=leadInfo(seat),lvl=S&&S.contract?S.contract.level:0;
-  let best=0,bs=-1e9;
-  for(const s of [0,1,2,3]){const cs=bySuit(h,s);if(!cs.length)continue;const r=cs.map(rank);let sc=leadScore(r,s,tr,trn);
+  let best=0,bs=-1e9;const why={};
+  for(const s of [0,1,2,3]){const cs=bySuit(h,s);if(!cs.length)continue;const r=cs.map(rank);let sc=leadScore(r,s,tr,trn);const W=why[s]=[];
     const ah=r.includes(12)&&r.includes(11);
-    if(lvl>=6&&s!==tr&&ah)sc+=nt?90:50;                 // tegen slem: met AH eerst de twee slagen halen
-    if(lvl>=7&&s!==tr&&r.includes(12))sc+=40;           // tegen groot slem: een aas is altijd raak
+    if(lvl>=6&&s!==tr&&ah){sc+=nt?90:50;W.push('tegen slem eerst de twee slagen met AH')}                 // tegen slem: met AH eerst de twee slagen halen
+    if(lvl>=7&&s!==tr&&r.includes(12)){sc+=40;W.push('tegen groot slem een aas')}           // tegen groot slem: een aas is altijd raak
     // partners kleur is een voorkeur, geen wet: in een troefcontract niet als we samen 10+ kaarten hebben (de tegenpartij troeft dan snel)
     const pFit=!nt&&I.pl[s]+r.length>=10;
-    if(I.p.has(s)&&s!==tr&&!pFit){sc+=nt?45:25;if(!nt&&r.includes(12)&&!r.includes(11))sc+=25}  // ook met de aas
-    if(I.me.has(s)&&s!==tr&&!I.p.has(s)){sc+=nt?15:25;if(!nt&&r.includes(12)&&!r.includes(11))sc+=20} // eigen geboden kleur
-    if(I.o.has(s)&&!I.p.has(s)&&s!==tr)sc-=seqIdx(r,nt)>=0||ah?8:20;                              // niet in hun kleur, behalve met een serie
-    if(!nt&&s===tr&&[...I.o].filter(x=>x!==tr).length>=2&&!r.some(x=>x>=9)&&r.length>=2&&r.length<=3)sc+=16; // zij hebben twee kleuren: kleine troef tegen het introeven
+    if(I.p.has(s)&&s!==tr&&!pFit){sc+=nt?45:25;W.push('partners geboden kleur');if(!nt&&r.includes(12)&&!r.includes(11))sc+=25}  // ook met de aas
+    if(I.me.has(s)&&s!==tr&&!I.p.has(s)){sc+=nt?15:25;W.push('eigen geboden kleur');if(!nt&&r.includes(12)&&!r.includes(11))sc+=20} // eigen geboden kleur
+    if(I.o.has(s)&&!I.p.has(s)&&s!==tr){const q=seqIdx(r,nt)>=0||ah;sc-=q?8:20;W.push(q?'door de tegenpartij geboden, maar met een serie':'door de tegenpartij geboden')}                              // niet in hun kleur, behalve met een serie
+    if(!nt&&s===tr&&[...I.o].filter(x=>x!==tr).length>=2&&!r.some(x=>x>=9)&&r.length>=2&&r.length<=3){sc+=16;W.push('kleine troef: de tegenpartij liet twee kleuren zien')} // zij hebben twee kleuren: kleine troef tegen het introeven
     if(sc>bs){bs=sc;best=s}}
-  const cs=bySuit(h,best);
-  if(!nt&&best!==tr&&rank(cs[0])===12&&cs.length>1)return cs[0];
-  return leadCard(cs,nt);
+  const cs=bySuit(h,best),card=!nt&&best!==tr&&rank(cs[0])===12&&cs.length>1?cs[0]:leadCard(cs,nt);
+  if(info){info.card=card;info.why=why[best];info.nt=nt;info.trump=best===tr;info.opp=I.o.has(best)}
+  return card;
+}
+// uitleg bij de uitkomst van West: eerst de kleur, dan de kaart
+function leadWhy(){ // geeft {card,kleur,kaart} of null
+  const first=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];
+  if(!first||first.seat!==3)return null;
+  const info={},h=S.orig[3];openingLeadFrom(h,3,info);
+  if(info.card!==first.card)return {card:first.card,kleur:'',kaart:''};
+  const cs=bySuit(h,suit(first.card)),r=cs.map(rank),n=cs.length;
+  const pos=(info.why||[]).filter(x=>!/tegenpartij geboden/.test(x)),neg=(info.why||[]).filter(x=>/tegenpartij geboden/.test(x));
+  let kleur=pos.join(', ')||(info.trump?'troef':info.nt?'langste kleur, liefst met honneurs':n===1?'singleton: kans op een troefslag':n===2?'korte kleur zonder risico':'kleur waarin de uitkomst het minst weggeeft');
+  if(neg.length)kleur+=` (${neg[0]})`;
+  let kaart;
+  if(n===1)kaart='de enige kaart';
+  else if(!info.nt&&!info.trump&&r[0]===12)kaart=r[1]===11?'met AH de aas':'tegen troef niet onder de aas uit: de aas';
+  else if(n===2)kaart='van twee kaarten de hoogste';
+  else if(seqIdx(r,info.nt)>=0)kaart='serie: de hoogste van de serie';
+  else if(r[0]>=9)kaart='plaatje zonder serie: kleintje belooft plaatje';
+  else kaart='geen plaatje: de hoogste kleine kaart';
+  return {card:first.card,kleur,kaart};
+}
+function leadViewHTML(){
+  const w=leadWhy();if(!w)return '';
+  const cs=c=>`<span class="${red(suit(c))?'red':''}">${SU[suit(c)]}</span>${RK[rank(c)]}`;
+  const hand=(i,nm)=>`<div class="lhand"><small>${nm} · ${hcp(S.orig[i])} HP</small>${DISP.map(s=>{const k=bySuit(S.orig[i],s);return `<div><b class="${red(s)?'red':''}">${SU[s]}</b>${k.length?k.map(c=>c===w.card?`<span class="lc">${RK[rank(c)]}</span>`:RK[rank(c)]).join(' '):'–'}</div>`}).join('')}</div>`;
+  const auc=S.auction?auctionHTML(bidSt(),true).replace('class="auc"','class="auc aucs"').replace(/<button[^>]*?(class="r")?[^>]*>/g,(m,r)=>`<span${r?' class="r"':''}>`).replace(/<\/button>/g,'</span>'):'';
+  const why=w.kleur?`Uitkomst ${cs(w.card)}. Kleur: ${w.kleur}. Kaart: ${w.kaart}.`:`Uitkomst ${cs(w.card)}.`;
+  return `<div class="lh"><b>Spel ${S.seed??'eigen'} · ${ctxt(S.contract)} door Zuid</b><button data-act="leadclose">Sluiten</button></div>
+<div class="lg"><div></div>${hand(0,'Noord')}${auc}${hand(3,'West')}<div class="lmid">uitkomst<div>${cs(w.card)}</div></div>${hand(1,'Oost')}<div></div>${hand(2,'Zuid')}<div></div></div>
+<p class="lwhy">${why}</p>`;
 }
 function lead(seat){
   if(!S.tricks.length)return openingLead(seat);
@@ -4147,7 +4195,8 @@ function render(){
    $('q').placeholder=bid?'Vraag iets over de bieding…':'Vraag iets over het afspel…';
    $('coachMsg').textContent=!sample?ruleNote:bid?'Biedcoach: ziet alleen jouw hand en de bieding.':'Speelcoach: ziet alleen wat jij als leider ziet, tot de nabespreking.'}
   document.querySelectorAll('[data-act=mode]').forEach(b=>{const on=b.dataset.m===(prefs.mode||'bid');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  if(S.phase==='bid'){renderBid();return}
+  if(S.phase==='bid'){$('bLead').hidden=true;renderBid();return}
+  {const f=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];$('bLead').hidden=!(f&&f.seat===3)}
   const tr=trump(),c=S.contract;
   $('sN').innerHTML=label(0,` · dummy · ${hcp(S.orig[0])} HP`)+handHTML(0);
   $('sS').innerHTML=handHTML(2)+label(2,` · leider · ${hcp(S.orig[2])} HP`);
@@ -4248,7 +4297,7 @@ document.addEventListener('click',e=>{
   const bb=e.target.closest('[data-bid]');
   if(bb&&S&&S.phase==='bid'){southCall(+bb.dataset.bid);return}
   const ci=e.target.closest('[data-ci]');
-  if(ci&&S){const st=S.phase==='bid'?bidSt():null;if(st){const x=st.calls[+ci.dataset.ci];$('status').textContent=`${SEAT[x.seat]} ${callTxt(x.c)}: ${x.e&&x.e.d?x.e.d:'geen uitleg'}${x.e&&x.e.gen?' (algemene regel van de biedcomputer)':''}`}return}
+  if(ci&&S){const st=S.auction?bidSt():null;if(st){const x=st.calls[+ci.dataset.ci];$('status').textContent=`${SEAT[x.seat]} ${callTxt(x.c)}: ${x.e&&x.e.d?x.e.d:'geen uitleg'}${x.e&&x.e.gen?' (algemene regel van de biedcomputer)':''}`}return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;
   if(['tip','review','ask','sim'].includes(a))setTimeout(showFeed,0);
@@ -4269,6 +4318,8 @@ document.addEventListener('click',e=>{
   else if(a==='restart')restart();
   else if(a==='undo'&&hist.length){S=JSON.parse(hist.pop());token++;$('status').textContent='';render();if(S.phase==='bid')scheduleBid();else schedule()}
   else if(a==='show'){S.showAll=!S.showAll;render()}
+  else if(a==='leadview'){const d=$('leadDlg');d.innerHTML=leadViewHTML();if(d.innerHTML)d.showModal()}
+  else if(a==='leadclose')$('leadDlg').close();
   else if(a==='rot'){S.orig=rotate(S.orig);if(S.auction)S.auction.dealer=(S.auction.dealer+2)%4;restart()}
   else if(a==='load'){const n=parseInt($('seed').value,10);if(n>0)newGame(n)}
   else if(a==='nz'){try{const seen=new Set(),n=parseHand($('nIn').value,'Noord',seen),z=parseHand($('zIn').value,'Zuid',seen);newGame(null,fillRandom([n,[],z,[]],seen));$('pbnmsg').textContent='Spel geladen; Oost en West zijn willekeurig verdeeld. Opnieuw spelen houdt dezelfde verdeling.'}catch(err){$('pbnmsg').textContent=err.message}}
