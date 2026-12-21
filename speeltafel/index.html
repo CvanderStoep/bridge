@@ -1618,7 +1618,7 @@ function options0(st,seat){
   // R2-1. opener: partner paste ons tweeniveau-contract en de tegenpartij beschermt: alleen met 5-5/6-kaart en fit concurreren
   if(st.opener===seat&&mine.length===2&&st.calls.some(x=>x.seat===pa&&x.c===PASS&&st.calls.indexOf(x)>st.calls.indexOf(mine[1]))&&side(st.lastBy)!==side(seat)&&bL(mine[1].c)===2&&bL(st.last)<=3){
     const y=bS(mine[1].c);
-    return [{c:BID(3,y),test:(h,L)=>L[y]>=5&&L[bS(st.openBid)]>=5,d:'5-5: concurreert op drieniveau'},{c:PASS,d:'partner koos een deelscore: pas'}];
+    return [{c:BID(3,y),test:(h,L)=>L[y]>=5&&L[bS(st.openBid)]>=5,d:'5-5: concurreert op drieniveau'},{c:PASS,d:'geen 5-5: niet verder concurreren, pas'}]; // spel 63: partner paste vaak op hun bod, niet op het onze
   }
   // R2-2. sprongwissel (zeer goede 6+, mancheforcing) en de herbieding van de opener
   if(st.opener===pa&&mine.length===1&&mine[0].e&&/^sprong: zeer goede 6\+|^sprong in nieuwe kleur: 6\+/.test(mine[0].e.d||'')&&his.length===2&&st.lastBy===pa&&!st.dbl){
@@ -3212,7 +3212,7 @@ function chooseCall0(st,seat,h){
     // B5C 16.1, 17.3: wij openden en de tegenpartij kwam tussen; zonder eigen regel bieden we zoals in het ongestoorde biedverloop
     // niet als zij hoog over ons heen sprongen (vierniveau of hoger): dan is 'zoals zonder tussenbod' geen goede gids
     const q=st.last>=0&&side(st.lastBy)!==side(seat)&&bL(st.last)>=4?null:quietState(st,seat);
-    if(q)for(const o of options(q,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p)&&!/verplicht|transfer|Stayman|relay/.test(o.d||'')&&(o.c<0||bS(o.c)===4?!/SA/.test(callTxt(o.c))||[...new Set(st.calls.filter(x=>side(x.seat)!==side(seat)&&x.c>=0&&bS(x.c)<4).map(x=>bS(x.c)))].every(x=>stopper(h,x)||st.calls.some(y=>y.seat===(seat+2)%4&&y.c>=0&&bS(y.c)===4)):true))return {...o,d:(o.d||'')+' (zoals zonder tussenbod)'}
+    if(q)for(const o of options(q,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p)&&!/verplicht|transfer|Stayman|relay/.test(o.d||'')&&(o.c<0||bS(o.c)===4?!/SA/.test(callTxt(o.c))||[...new Set(st.calls.filter(x=>side(x.seat)!==side(seat)&&x.c>=0&&bS(x.c)<4).map(x=>bS(x.c)))].every(x=>stopper(h,x)||st.calls.some(y=>y.seat===(seat+2)%4&&y.c>=0&&bS(y.c)===4)):true))return {...o,d:o.c===PASS&&/speelt/.test(o.d||'')&&side(st.lastBy)!==side(seat)?'geen reden om verder te bieden: pas':(o.d||'')+' (zoals zonder tussenbod)'} // spel 2618: niet "speelt 2♣" als hun bod er al overheen ligt
     for(const o of ctxOpts(st,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p))return {...o}
     for(const o of zOpts(st,seat))if(legalCall(st,seat,o.c)&&fitsOpt(o,h,L,p))return {...o}
   }finally{fpPartner=null}
