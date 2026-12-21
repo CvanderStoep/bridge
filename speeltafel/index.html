@@ -2906,7 +2906,7 @@ function options0(st,seat){
           else if(x>=2&&l===5)O2.push({c:BID(5,x),min:6,len:ln(x,5),test:(h,L)=>unbid.filter(y=>y<2).every(y=>L[y]<4)&&!(ts<4&&L[ts]>=4),d:`5+ ${SU[x]}`})}
         O2.push({c:PASS,d:'geen geschikte kleur: het doublet blijft staan'});return O2;
       }
-      O2.push({c:PASS,d:rhoBid?'zwak':'strafpas'});
+      O2.push({c:PASS,d:rhoBid||!st.dbl?'zwak: geen bod':'strafpas'}); // strafpas alleen als hun contract gedoubleerd is (spel 3730)
       return O2;
     }
     if(pc.c===BID(1,4)&&his.length===1&&st.lastBy===rho&&st.last>=0&&bL(st.last)===2&&bS(st.last)<4&&!st.dbl){
