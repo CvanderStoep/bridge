@@ -1231,7 +1231,7 @@ function options0(st,seat){
         O2.push({c:PASS,kmax:5,d:'0-5 punten'});
         return O2;
       }
-      return compResp(st,seat,m,oppSuits);
+      return latePass(st,seat,compResp(st,seat,m,oppSuits));
     }
     if(olv===1&&os<4){ // 1♣ / 1♦ (B5C 4.1-4.5)
       const m=os;
@@ -1259,7 +1259,7 @@ function options0(st,seat){
           ...lightResp(m),
           {c:PASS,kmax:5,d:'0-5 punten'}];
       }
-      return compResp(st,seat,m,oppSuits);
+      return latePass(st,seat,compResp(st,seat,m,oppSuits));
     }
     if(olv===2&&os<3&&!inter){ // zwakke twee (B5C 9.3)
       const m=os;
@@ -2863,6 +2863,12 @@ function options0(st,seat){
   return [];
 }
 // antwoorden na de opening van partner als de tegenpartij tussenbeide kwam (B5C H15, H17, H18)
+// Antwoorder die na partners opening al gepast heeft en nu in de pas-positie zit: geen negatief doublet meer (B5C 17.1 geldt alleen direct na het volgbod); alleen nog doubleren met 10+ punten (spel 34208)
+function latePass(st,seat,O){
+  const oi=st.calls.findIndex(x=>x.c>=0);
+  if(!st.calls.some((x,i)=>i>oi&&x.seat===seat&&x.c===PASS))return O;
+  return O.map(o=>o.c===DBL&&/negatief doublet/.test(o.d||'')?{...o,min:Math.max(o.min||0,10),d:o.d.replace(/negatief doublet/,'competitief doublet (al gepast)').replace(/\d+\+ punten/,'10+ punten')}:o);
+}
 function compResp(st,seat,m,oppSuits){
   const O=[],l=cheapest(st,m),gl=gameLv(m),theirs=[...oppSuits],ts=bS(st.last);
   const stopAll=h=>theirs.every(s=>stopper(h,s));
