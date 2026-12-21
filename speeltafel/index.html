@@ -987,6 +987,11 @@ function options0(st,seat){
     return [{c:BID(gameLv(t),t),min:11,len:ln(t,2),test:()=>t<2,d:`11+, steun: ${SU[t]}-manche`},{c:BID(4,y),min:11,len:ln(y,6),test:()=>y<2&&BID(4,y)>st.last,d:`11+, 6+ ${SU[y]}: manche`},
       {c:BID(3,4),min:11,test:h=>th.every(x=>stopper(h,x))&&BID(3,4)>st.last,d:'11+, stop in hun kleur: 3SA'},{c:BID(5,t),min:11,len:ln(t,2),test:()=>t>=2,d:`11+, steun: ${SU[t]}-manche`},{c:PASS,d:'minimum: pas'}].filter(x=>x.c<0||x.c>st.last);
   }}
+  // wij openden en toonden samen 23+; de tegenpartij komt laat en eenmalig binnen op drieniveau: doublet is straf (spel 43473)
+  if(!st.noPen&&st.opener>=0&&side(st.opener)===side(seat)&&st.last>=0&&side(st.lastBy)!==side(seat)&&!st.dbl&&bL(st.last)>=3&&bS(st.last)<4&&st.calls.filter(x=>opp(x)&&x.c!==PASS).length===1&&st.calls.filter(x=>side(x.seat)===side(seat)&&x.c>=0).length>=3){
+    const t=bS(st.last),V=options({...st,noPen:1},seat);
+    return [{c:DBL,test:(h,L,p)=>p+partnerMin(st,pa)>=23&&(L[t]>=4||L[t]>=3&&stopper(h,t)),d:`strafdoublet: wij hebben samen 23+ punten en ${SU[t]} zit goed`},...V];
+  }
   // SA-opener: transfer gedoubleerd, zelf gepast, partner nodigt uit met 2SA
   if(st.opener===seat&&st.openBid===BID(1,4)&&mine.length===1&&his.length===2&&(his[0].c===BID(2,2)||his[0].c===BID(2,1))&&his[1].c===BID(2,4)&&st.lastBy===pa){
     const M=bS(his[0].c)-1;
@@ -2806,6 +2811,10 @@ function options0(st,seat){
     const unbid=[0,1,2,3].filter(s=>!oppSuits.has(s));
     const order=L=>[...unbid].sort((a,b)=>L[b]-L[a]||a-b);
     const balancing=st.calls.length>=3&&st.calls.slice(-2).every(x=>x.c===PASS);
+    // eerder gepast en de tegenpartij voerde een sterk biedgesprek: alleen nog met een goede zeskaart (spel 43473)
+    {const fo=st.calls.findIndex(y=>y.c>=0),late=st.calls.some((y,i)=>i>fo&&y.seat===seat&&y.c===PASS),po=(st.opener+2)%4;
+     if(late&&!balancing&&oppBids.length>=2&&ob<BID(3,4)&&((st.K[st.opener].min||0)+(st.K[po].min||0)>=22||ob>=BID(2,4)))
+       return [...unbid.filter(x=>cheapest(st,x)<=3).map(x=>({c:BID(cheapest(st,x),x),min:10,len:ln(x,6),test:h=>sQual(h,x)>=12,d:`laat volgbod: goede 6+ ${SU[x]}`})),{c:PASS,d:'eerder gepast; tegen hun sterke biedgesprek niet meer instappen'}];}
     if(oppBids.length>=2&&ob>=BID(3,4))return [{c:PASS,d:'tegenpartij heeft na een biedgesprek de manche bereikt: geen doublet of volgbod'}];
     if(ob===BID(1,4)&&st.openBid===BID(1,4)){
       O2.push({c:DBL,min:17,d:'strafdoublet: 17+ punten'});
