@@ -2815,7 +2815,14 @@ function options0(st,seat){
     {const fo=st.calls.findIndex(y=>y.c>=0),late=st.calls.some((y,i)=>i>fo&&y.seat===seat&&y.c===PASS),po=(st.opener+2)%4;
      if(late&&!balancing&&oppBids.length>=2&&ob<BID(3,4)&&((st.K[st.opener].min||0)+(st.K[po].min||0)>=22||ob>=BID(2,4)))
        return [...unbid.filter(x=>cheapest(st,x)<=3).map(x=>({c:BID(cheapest(st,x),x),min:10,len:ln(x,6),test:h=>sQual(h,x)>=12,d:`laat volgbod: goede 6+ ${SU[x]}`})),{c:PASS,d:'eerder gepast; tegen hun sterke biedgesprek niet meer instappen'}];}
-    if(oppBids.length>=2&&ob>=BID(3,4))return [{c:PASS,d:'tegenpartij heeft na een biedgesprek de manche bereikt: geen doublet of volgbod'}];
+    const preRaise=oppBids.length===2&&st.openBid>=BID(2,2)&&st.openBid!==BID(2,3)&&bL(st.openBid)<=3&&oppBids.every(x=>bS(x.c)===bS(st.openBid)&&bS(x.c)<4); // sperbod met verhoging is geen biedgesprek (spel 3094)
+    if(preRaise&&ob>=BID(4,0)){ // de verhoger kan alles hebben: doublet 16+, of 14+ met de ideale verdeling
+      const um=unbid.filter(x=>x<2);
+      return [{c:DBL,test:(h,L,p)=>p>=16&&L[os]<=2||p>=14&&L[os]<=1&&um.some(x=>L[x]>=4),d:'informatiedoublet na sperbod en verhoging: 16+ (14+ met kort in hun kleur en een hoge vierkaart)'},
+        ...unbid.filter(x=>cheapest(st,x)<=5&&(x<2||cheapest(st,x)===5)).map(x=>({c:BID(cheapest(st,x),x),min:14,len:ln(x,6),test:h=>sQual(h,x)>=12,d:`goede 6+ ${SU[x]}, 14+ punten`})),
+        {c:PASS,d:'na sperbod en verhoging: te licht om in te stappen'}];
+    }
+    if(oppBids.length>=2&&ob>=BID(3,4)&&!preRaise)return [{c:PASS,d:'tegenpartij heeft na een biedgesprek de manche bereikt: geen doublet of volgbod'}];
     if(ob===BID(1,4)&&st.openBid===BID(1,4)){
       O2.push({c:DBL,min:17,d:'strafdoublet: 17+ punten'});
       O2.push({c:BID(2,3),min:8,len:[4,4,0,0],test:(h,L)=>L[0]+L[1]>=9,d:'Landy: beide hoge kleuren (5-4 of beter)'});
@@ -2893,6 +2900,12 @@ function options0(st,seat){
       for(const s of unbid)if(s>=2){const l=cheapest(st,s)+1;if(l<=3)O2.push({c:BID(l,s),min:9,max:11,len:ln(s,4),test:(h,L)=>best(L)===s,d:`sprong: 4+ ${SU[s]}, 9-11 punten`})}
       O2.push({c:BID(1,4),min:6,max:9,test:(h,L)=>stopAll(h)&&unbid.filter(s=>s<2).every(s=>L[s]<4),d:'6-9 punten, stop in hun kleur'});
       for(const s of unbid){const l=cheapest(st,s);if(l<=3)O2.push({c:BID(l,s),min:rhoBid?6:0,max:rhoBid?37:8,test:(h,L)=>best(L)===s,len:ln(s,s<2||rhoBid?4:3),d:rhoBid?`vrij bod: 4+ ${SU[s]}, 6+ punten`:`antwoord: langste kleur ${SU[s]}, 0-8 punten`})}
+      // doublet op vierniveau (na een sperbod met verhoging): een hoge vierkaart of lage vijfkaart bieden, anders pas (spel 3094)
+      if(bL(st.last)>=4&&!rhoBid&&st.calls.length>=2&&st.calls[st.calls.length-2].seat===pa&&st.calls[st.calls.length-2].c===DBL){
+        for(const x of unbid){const l=cheapest(st,x);if(x<2&&l===4)O2.push({c:BID(4,x),len:ln(x,4),test:(h,L,p)=>best(L)===x&&!(ts<4&&L[ts]>=4)&&(L[x]>=5||p>=4),d:`4+ ${SU[x]}: manche`});
+          else if(x>=2&&l===5)O2.push({c:BID(5,x),min:6,len:ln(x,5),test:(h,L)=>unbid.filter(y=>y<2).every(y=>L[y]<4)&&!(ts<4&&L[ts]>=4),d:`5+ ${SU[x]}`})}
+        O2.push({c:PASS,d:'geen geschikte kleur: het doublet blijft staan'});return O2;
+      }
       O2.push({c:PASS,d:rhoBid?'zwak':'strafpas'});
       return O2;
     }
