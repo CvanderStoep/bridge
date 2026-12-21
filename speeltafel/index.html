@@ -3924,7 +3924,8 @@ function openingLeadFrom(h,seat=3,info=null){
     const pFit=!nt&&I.pl[s]+r.length>=10;
     if(I.p.has(s)&&s!==tr&&!pFit){sc+=nt?45:25;W.push('partners geboden kleur');if(!nt&&r.includes(12)&&!r.includes(11))sc+=25}  // ook met de aas
     if(I.me.has(s)&&s!==tr&&!I.p.has(s)){sc+=nt?15:25;W.push('eigen geboden kleur');if(!nt&&r.includes(12)&&!r.includes(11))sc+=20} // eigen geboden kleur
-    if(I.o.has(s)&&!I.p.has(s)&&s!==tr){const q=seqIdx(r,nt)>=0||ah;sc-=q?8:20;W.push(q?'door de tegenpartij geboden, maar met een serie':'door de tegenpartij geboden')}                              // niet in hun kleur, behalve met een serie
+    if(I.o.has(s)&&!I.p.has(s)&&s!==tr&&!(!nt&&r.length===1)){ // een singleton in hun kleur blijft een goede troefuitkomst (spel 68117)
+     const q=seqIdx(r,nt)>=0||ah;sc-=q?8:20;W.push(q?'door de tegenpartij geboden, maar met een serie':'door de tegenpartij geboden')}                              // niet in hun kleur, behalve met een serie
     if(!nt&&s===tr&&[...I.o].filter(x=>x!==tr).length>=2&&!r.some(x=>x>=9)&&r.length>=2&&r.length<=3){sc+=16;W.push('kleine troef: de tegenpartij liet twee kleuren zien')} // zij hebben twee kleuren: kleine troef tegen het introeven
     if(sc>bs){bs=sc;best=s}}
   const cs=bySuit(h,best),card=!nt&&best!==tr&&rank(cs[0])===12&&cs.length>1?cs[0]:leadCard(cs,nt);
