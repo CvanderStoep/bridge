@@ -816,6 +816,7 @@ function applyCall(st,seat,c,e){
   if(c>=0){st.last=c;st.lastBy=seat;st.dbl=0;if(st.opener<0){st.opener=seat;st.openBid=c}}
   else if(c===DBL){st.dbl=1;st.dblBy=seat}else if(c===RDBL){st.dbl=2;st.dblBy=seat}
   if(e){const k=st.K[seat];
+    if(c>=0&&e.min==null&&e.max==null&&e.kmax==null&&typeof e.d==='string'&&!/partner|samen|fitpunten/.test(e.d)){const m=e.d.match(/(?:^|, )(\d+)-(\d+) punten/);if(m)e={...e,min:+m[1],max:+m[2]}} // puntenreeks die alleen in de tekst staat (spel 4444: 1SA-herbieding 12-14)
     if(e.min!=null)k.min=Math.max(k.min,Math.round(e.min));
     const mx=e.kmax??e.max;if(mx!=null)k.max=Math.min(k.max,Math.round(mx));
     if(k.max<k.min)k.max=k.min;
@@ -1037,17 +1038,17 @@ function options0(st,seat){
   const ml=lastNP(st,seat);
   if(ml&&ml.c===BID(4,4)&&pl&&pl.c>=BID(5,3)&&pl.c<=BID(5,0)&&st.lastBy===pa){
     const t=rkcTrump(st,seat);
-    const tot=h=>hcp(h)+(st.K[pa].min+Math.min(st.K[pa].max,st.K[pa].min+7))/2;
+    const pmn=partnerMin(st,pa),tot=h=>hcp(h)+(pmn+Math.min(Math.max(st.K[pa].max,pmn),pmn+7))/2;
     if(t<0){
       const ans=pl.c===BID(5,3)?0:pl.c===BID(5,2)?1:2;
-      const ac=h=>{const m=aces(h);let k=m+ans;if(ans<2&&k+3<=4&&st.K[pa].min>=12)k+=3;return Math.min(4,k)};
+      const ac=h=>{const m=aces(h);let k=m+ans;if(ans<2&&k+3<=4&&partnerMin(st,pa)>=12)k+=3;return Math.min(4,k)};
       return [{c:BID(7,4),test:h=>ac(h)===4&&tot(h)>=37,d:'groot slem: alle azen'},
         {c:BID(6,4),test:h=>ac(h)>=3,d:'klein slem: hooguit één aas mist'},
         {c:BID(5,4),d:'afstoppen: er missen twee azen'}];
     }
     const ans=pl.c===BID(5,3)?0:pl.c===BID(5,2)?1:2;
-    const kc=h=>{const m=keycards(h,t);let k=m+ans;if(ans<2&&m+ans+3<=5&&st.K[pa].min>=12)k+=3;return Math.min(5,k)};
-    const five=BID(5,t)>st.last?BID(5,t):PASS;
+    const kc=h=>{const m=keycards(h,t);let k=m+ans;if(ans<2&&m+ans+3<=5&&(partnerMin(st,pa)>=12||m+ans<=2))k+=3;if(ans===2&&m===0&&partnerMin(st,pa)>=19)k=5;return Math.min(5,k)}; // met zelf hooguit 2 vraag je niet als er 3 missen (spel 8456)
+    const five=BID(5,t)>st.last?BID(5,t):BID(6,t); // nooit passen op een azenantwoord in een andere kleur (spel 7274)
     const nx=c=>{let x=c+1;while(x===BID(5,t))x++;return x}; // B5C 8.7: opvolgend bod, troefkleur overslaan
     const qA=ans<2?nx(pl.c):-9,kA=nx(qA>0?qA:pl.c),qKnown=h=>h.includes(t*13+10)||pl.c===BID(5,0);
     return [{c:BID(7,t),test:h=>kc(h)===5&&tot(h)>=37&&qKnown(h),d:'groot slem: alle sleutelkaarten'},
@@ -1070,7 +1071,10 @@ function options0(st,seat){
     return [{c:pick(7),test:h=>goal(h)===7,d:'groot slem'},{c:pick(6),d:hasQ?'klein slem':'geen troefvrouw: klein slem'}];
   }
   // 4b. controlebiedingen bij een vastgestelde troefkleur (B5C 8.1-8.2, 8.4-8.5)
-  if(quiet&&st.lastBy===pa&&pl&&pl.e&&pl.e.signoff&&mine.some(x=>x.e&&x.e.cue!=null))return [{c:PASS,d:'partner zwaait af'}];
+  if(quiet&&st.lastBy===pa&&pl&&pl.e&&pl.e.signoff&&mine.some(x=>x.e&&x.e.cue!=null)){
+    const t=pl.c>=0?bS(pl.c):-1;
+    if(t>=0&&t<4&&pl.c<BID(5,4)&&mine.some(x=>x.e&&(x.e.spl!=null||/splinter/.test(x.e.d||'')))){const sv=(h,L,p)=>p+sPts(h,L,t,st.K[pa].len[t]||4)+partnerMin(st,pa)>=34;return [{c:BID(4,4)>st.last?BID(4,4):PASS,rk:t,test:(h,L,p)=>BID(4,4)>st.last&&sv(h,L,p),d:`ondanks het afzwaaien slemwaarden: RKCB met ${SU[t]} als troef`},{c:BID(6,t),test:(h,L,p)=>BID(4,4)<st.last&&sv(h,L,p)&&aces(h)>=3,d:'ondanks het afzwaaien slemwaarden en 3+ azen: klein slem'},{c:PASS,d:'partner zwaait af'}];} // spel 5884
+    return [{c:PASS,d:'partner zwaait af'}];}
   if(quiet&&st.lastBy===pa&&pl&&pl.e&&pl.e.cue!=null&&!st.calls.some(x=>x.c===BID(4,4))){
     const T=pl.e.cue,G=BID(T<2?4:5,T);
     const shown=new Set(st.calls.filter(x=>side(x.seat)===side(seat)&&x.c>=0&&x.e&&x.e.cue!=null&&bS(x.c)<4&&bS(x.c)!==T).map(x=>bS(x.c)));
@@ -1330,8 +1334,10 @@ function options0(st,seat){
   // 6l. opener na 1M-2-over-1-2M-2SA (B5C 6.2)
   if(st.opener===seat&&bL(st.openBid)===1&&bS(st.openBid)<2&&mine.length===2&&mine[1].c===BID(2,bS(st.openBid))&&his.length===2&&bL(his[0].c)===2&&his[1].c===BID(2,4)&&st.lastBy===pa&&quiet){
     const o=bS(st.openBid),y=bS(his[0].c);
-    return [{c:BID(4,o),len:ln(o,7),d:`7+ ${SU[o]}: manche`},{c:BID(3,o),min:15,len:ln(o,6),d:`6+ ${SU[o]}, extra kracht, mancheforcing`,force:1},{c:BID(4,o),len:ln(o,6),d:`6+ ${SU[o]}: manche`},
-      ...(y>=2?[{c:BID(3,y),len:ln(y,3),d:`3+ ${SU[y]}`,force:1}]:[]),{c:BID(3,4),d:'manche in SA'}];
+    // 2SA is hier 10-12 en niet forcing: met een minimum pas of een zwak bod
+    return [{c:BID(4,o),len:ln(o,7),d:`7+ ${SU[o]}: manche`},{c:BID(4,o),min:13,len:ln(o,6),d:`6+ ${SU[o]}, 13+: manche`},
+      ...(y<2?[{c:BID(4,y),min:13,len:ln(y,3),d:`3-kaart ${SU[y]}, 13+: manche`}]:[]),{c:BID(3,4),min:13,d:'13+: 3SA'},
+      {c:BID(3,o),len:ln(o,6),d:`6+ ${SU[o]}, minimum (niet forcing)`},...(y<2?[{c:BID(3,y),len:ln(y,3),d:`3-kaart ${SU[y]}, minimum`}]:[]),{c:PASS,d:'minimum: pas (2SA is niet forcing, B5C 6.2)'}];
   }
   // 6k. partner van de 2♣-opener na tussenbod en een kleur van de opener: mancheforcing (B5C 18.4)
   if(st.opener===pa&&st.openBid===BID(2,3)&&!quiet&&his.length>=2&&st.lastBy===pa&&bS(st.last)<4&&!st.dbl){
@@ -1502,7 +1508,7 @@ function options0(st,seat){
     return [{c:BID(3,4),min:14,test:h=>th.every(x=>stopper(h,x)),d:'14+, stop in hun kleur: 3SA'},{c:BID(gameLv(y),y),min:14,len:ln(y,6),test:()=>y<2,d:`6+ ${SU[y]}, 14+: manche`},{c:BID(3,y),len:ln(y,6),d:`6+ ${SU[y]}, minimum`},{c:PASS,d:'minimum'}];
   }
   // 6v3. antwoorder na 1M-1SA-sprong in een nieuwe kleur (18+, mancheforcing)
-  if(st.opener===pa&&bL(st.openBid)===1&&bS(st.openBid)<2&&mine.length===1&&mine[0].c===BID(1,4)&&his.length===2&&bL(his[1].c)===3&&bS(his[1].c)<4&&st.lastBy===pa&&quiet){
+  if(st.opener===pa&&bL(st.openBid)===1&&bS(st.openBid)<2&&mine.length===1&&mine[0].c===BID(1,4)&&his.length===2&&bL(his[1].c)===3&&bS(his[1].c)<4&&bS(his[1].c)!==bS(st.openBid)&&st.lastBy===pa&&quiet){
     const o=bS(st.openBid),y=bS(his[1].c),un=[0,1,2,3].filter(x=>x!==o&&x!==y);
     return [{c:BID(3,o),len:ln(o,3),d:`3-kaart ${SU[o]}`},...un.filter(x=>x<2&&BID(3,x)>st.last).map(x=>({c:BID(3,x),len:ln(x,5),d:`5+ ${SU[x]}`})),
       {c:BID(4,y),len:ln(y,4),test:h=>y<2||!un.every(x=>stopper(h,x)),d:y<2?`4+ ${SU[y]}: fit in de hoge kleur gaat voor 3SA`:`4+ ${SU[y]}`},{c:BID(3,4),test:h=>un.every(x=>stopper(h,x)),d:'stops in de ongeboden kleuren: 3SA'},
@@ -1512,7 +1518,7 @@ function options0(st,seat){
   if(st.opener===seat&&bL(st.openBid)===1&&bS(st.openBid)>=2&&mine.length===2&&bL(mine[1].c)===1&&his.length===2&&his[1].c===BID(1,4)&&st.lastBy===pa&&quiet){
     const m=bS(st.openBid),x=bS(his[0].c);
     return [...(x>=2?[{c:BID(3,x),min:16,len:ln(x,4),d:`4+ ${SU[x]}, 16-17: invitatie`},{c:BID(2,x),len:ln(x,4),d:`4+ ${SU[x]}, minimum`}]:[]),
-      {c:BID(3,m),min:16,len:ln(m,6),d:`6+ ${SU[m]}, 16-17: invitatie`},{c:BID(2,m),len:ln(m,6),d:`6+ ${SU[m]}, minimum`},{c:BID(2,4),min:18,d:'18+: invitatie'},{c:PASS,d:'minimum: pas'}];
+      {c:BID(3,m),min:16,len:ln(m,6),d:`6+ ${SU[m]}, 16-17: invitatie`},{c:BID(2,m),len:ln(m,6),d:`6+ ${SU[m]}, minimum`},{c:BID(3,4),min:18,d:'18+: 3SA'},{c:BID(2,4),min:16,d:'16-17: invitatie (zoals 1X-1SA-2SA, B5C 6.3)'},{c:PASS,d:'minimum: pas'}];
   }
   // 6v5. antwoorder na een vrij bod op tweeniveau en 2SA van de opener
   if(st.opener===pa&&!quiet&&mine.length===1&&bL(mine[0].c)===2&&bS(mine[0].c)<4&&his.length===2&&his[1].c===BID(2,4)&&st.lastBy===pa){
@@ -1682,6 +1688,7 @@ function options0(st,seat){
   // opener na 1x-1y-2z-3z (invitatie in zijn tweede kleur)
   if(st.opener===seat&&bL(st.openBid)===1&&mine.length===2&&bL(mine[1].c)===2&&bS(mine[1].c)<4&&his.length===2&&his[1].c===BID(3,bS(mine[1].c))&&st.lastBy===pa&&quiet){
     const o=bS(st.openBid),z=bS(mine[1].c),y=bS(his[0].c),un=[0,1,2,3].filter(x=>x!==o&&x!==z&&x!==y);
+    if(z===y)return [{c:BID(gameLv(y),y),test:(h,L,p)=>p+sPts(h,L,y,4)>=15,d:'maximum (14+ fitpunten): manche'},{c:PASS,d:'minimum: pas'}]; // 1x-1y-2y-3y (spel 3563)
     return [{c:BID(3,4),min:14,test:h=>un.every(x=>stopper(h,x)),d:'maximum met stop: 3SA'},{c:BID(gameLv(z),z),min:15,d:'maximum: manche'},{c:PASS,d:'minimum: pas'}];
   }
   // opener na zijn sprong in een tweede kleur en steun voor zijn eerste lage kleur
@@ -2384,7 +2391,7 @@ function options0(st,seat){
   // 7x. 2♣-opener na 2♣-positief-kleur-3SA/steun: eigen lange kleur of slem
   if(st.opener===seat&&st.openBid===BID(2,3)&&mine.length===2&&his.length===2&&his[0].c!==BID(2,2)&&quiet&&st.lastBy===pa&&bS(mine[1].c)<4){
     const y=bS(mine[1].c),a=his[1].c;
-    if(a===BID(3,4))return [{c:BID(4,4),len:ln(y,7),rk:y,d:`RKCB met ${SU[y]} als troef: 7+-kaart en partner heeft 8+`},{c:BID(gameLv(y),y),len:ln(y,6),d:`6+ ${SU[y]}: manche in de kleur`},{c:PASS,d:'speelt 3SA'}];
+    if(a===BID(3,4))return [{c:BID(4,4),len:ln(y,7),rk:y,d:`RKCB met ${SU[y]} als troef: 7+-kaart en partner heeft 8+`},{c:BID(4,4),len:ln(y,6),min:23,rk:y,test:h=>[12,11,10].filter(r=>h.includes(y*13+r)).length===3,d:`RKCB met ${SU[y]} als troef: sterke 6-kaart (AHV), 23+ en partner heeft 8+`},{c:BID(gameLv(y),y),len:ln(y,6),d:`6+ ${SU[y]}: manche in de kleur`},{c:PASS,d:'speelt 3SA'}];
     if(bS(a)===y)return [{c:BID(4,4),min:20,sup:y,rk:y,d:`RKCB met ${SU[y]} als troef: slem in zicht`},{c:PASS,test:()=>a>=BID(gameLv(y),y),d:'manche bereikt'},{c:BID(gameLv(y),y),d:'manche'}].filter(z=>z.c<0||z.c>st.last);
   }
   // 7q. na 2♣-2♦-3SA (25-27): Stayman met aangepast antwoordschema en transfers op vierniveau (B5C 9.2.3)
@@ -2635,6 +2642,7 @@ function options0(st,seat){
       if(al===3)return [...[1,0].map(x=>({c:BID(3,x),min:9,len:ln(x,4),d:`4+ ${SU[x]}, 9+ punten, mancheforcing`,force:1})),{c:BID(4,4),min:15,sup:2,d:'RKCB met ♦ als troef'},{c:BID(3,4),min:9,d:'9-14 punten: manche'},{c:PASS,d:'minimum'}];
     }
     if(ml===2&&al===3){ // 1X-2m-3m (of 1♠-2♥-3♥)
+      if(t<2&&t===o)return [{c:BID(4,t),min:10,sup:t,d:`maximum (10 fitpunten): manche`},{c:PASS,d:'minimum (6-9 fitpunten)'}]; // 1M-2M-3M: invitatie, aanvaarden met een maximum (B5C 5.5)
       if(t<2)return [{c:BID(4,4),min:17,sup:t,d:`RKCB met ${SU[t]} als troef`},{c:BID(4,t),min:12,sup:t,d:`fit ${SU[t]}: manche`},{c:PASS,d:'minimum'}];
       return [{c:BID(3,4),min:13,test:stops,d:'13+ punten, stops in de ongeboden kleuren'},
         ...unb.filter(x=>BID(3,x)>a).map(x=>({c:BID(3,x),min:13,test:h=>stopper(h,x)&&!stops(h),d:`stop in ${SU[x]}, zoekt 3SA`,force:1})),
@@ -3104,15 +3112,26 @@ function quietState(st,seat){ // het biedverloop met de biedingen van de tegenpa
   for(const x of st.calls){const ours=side(x.seat)===side(seat);applyCall(q,x.seat,ours?x.c:PASS,ours?x.e:null)}
   q.K=st.K;return q;
 }
-function chooseCall(st,seat,h){return slamGate(st,seat,h,fitOverNT(st,seat,h,chooseCall0(st,seat,h)))}
+function chooseCall(st,seat,h){return slamGate(st,seat,h,fitOverNT(st,seat,h,slamNT(st,seat,h,chooseCall0(st,seat,h))))}
+// minimum dat partner zeker heeft, ook als de uitleg het niet als getal meegeeft
+function partnerMin(st,pa){const K=st.K[pa];let m=K.min||0;if(st.opener===pa){const ob=st.openBid;const saRe=st.calls.some(x=>x.seat===pa&&x!==st.calls.find(y=>y.seat===pa&&y.c>=0)&&x.c>=0&&bS(x.c)===4);m=Math.max(m,ob===BID(2,3)?(saRe?22:19):ob===BID(1,4)?15:ob===BID(2,4)?20:bL(ob)===1?12:0)}return m}
+// 3SA kiezen terwijl we samen zeker 33+ hebben: 6SA (en met 37+ 7SA), alleen in een ongestoorde bieding
+function slamNT(st,seat,h,o){
+  if(o&&o.c===PASS&&st.last===BID(3,4)&&st.lastBy===(seat+2)%4&&!st.dbl&&st.K[seat].max-st.K[seat].min>=6){}else if(!o||o.c!==BID(3,4)||st.dbl)return o; // ook passen op partners 3SA (spel 8394)
+  if(st.calls.some(x=>side(x.seat)!==side(seat)&&x.c!==PASS))return o;
+  const pa=(seat+2)%4,p=hcp(h),pm=partnerMin(st,pa);
+  if(p+pm>=37&&legalCall(st,seat,BID(7,4)))return {c:BID(7,4),d:`samen 37+ punten (${p} + partner ${pm}+): 7SA`};
+  if(p+pm>=33&&legalCall(st,seat,BID(6,4)))return {c:BID(6,4),d:`samen 33+ punten (${p} + partner ${pm}+): 6SA`};
+  return o;
+}
 // B5C 8.1: slem vraagt samen 33+ fitpunten. Azen vragen (RKCB) alleen als eigen fitpunten + partners bekende minimum daar (bijna) komen; anders de manche (spellen 1242, 2725, 2401, 2687).
 function slamGate(st,seat,h,o){
   if(!o||o.c!==BID(4,4)||!/RKCB|azen vragen/.test(o.d||'')||/antwoord/.test(o.d||''))return o;
   const pa=(seat+2)%4,K=st.K[pa],L=lens(h),p=hcp(h);
   let t=o.sup;if(t==null){const m=(o.d||'').match(/met ([♠♥♦♣]) als troef/);t=m?SU.indexOf(m[1]):null}
   const own=t!=null&&t<4?p+sPts(h,L,t,K.len[t]||0):p;
-  const coop=st.calls.some(x=>x.seat===pa&&x.e&&x.e.cue!=null&&!x.e.spl); // partner werkte al mee met een controlebod: dan heeft hij extra's getoond (spel 432)
-  const pmin=Math.max(K.min||0,st.opener===pa?12:0);
+  const coop=st.calls.some(x=>x.seat===pa&&x.e&&((x.e.cue!=null&&!x.e.spl)||/slemonderzoek|slempoging/.test(x.e.d||''))&&!/minimaal|minimum/.test(x.e.d||'')); // partner deed zelf een slempoging (spel 7274) // een minimaal controlebod is geen echte medewerking (spel 3190) // partner werkte al mee met een controlebod: dan heeft hij extra's getoond (spel 432)
+  const pmin=partnerMin(st,pa);
   const myLast=[...st.calls].reverse().find(x=>x.seat===seat&&x.c>=0);
   const signed=t!=null&&t<4&&st.lastBy===pa&&st.last===BID(gameLv(t),t)&&myLast&&myLast.e&&(myLast.e.cue!=null||myLast.e.spl!=null||/splinter|slem/.test(myLast.e.d||'')); // ik deed een slempoging, partner bood alleen de manche: afgewezen
   if(signed&&own+pmin<35)return {c:PASS,d:'partner wijst slem af: pas'}; // partner tekende af in de manche (spel 2687)
@@ -3166,9 +3185,9 @@ function ctxOpts(st,seat){
   // E. partner bood als laatste (geen doublet): uitnodigingen, afsluiters, fits
   if(plast&&plast.c>=0&&st.lastBy===pa&&!st.dbl){
     const y=bS(plast.c),py=x=>x&&x.c>=0?bS(x.c):-1,prev=his.length>=2?his[his.length-2]:null;
-    const mid=me.min+(Math.min(me.max,me.min+8)-me.min)/2,M0=agreed(st,seat);
+    const lo0=st.opener===seat?Math.max(me.min,12):me.min,mid=lo0+(Math.min(me.max,lo0+8)-lo0)/2,M0=agreed(st,seat); // een opener heeft minstens 12 (spel 847)
     // E1. afsluitbod van partner
-    if(/geen fit|eindbod|signoff|afstoppen|partner beslist|gaat niet|kiest .*zwak/.test(D(plast))&&!(plast.e&&plast.e.force))return [{c:PASS,d:'partner sluit af: pas'}];
+    if(/geen fit|eindbod|signoff|afstoppen|partner beslist|gaat niet|kiest .*zwak/.test(D(plast))&&!/invitatie|uitnodig/.test(D(plast))&&!(plast.e&&plast.e.force))return [{c:PASS,d:'partner sluit af: pas'}];
     // E0. afgesproken fit en partner biedt verder onder de manche
     const fitS=M0>=0?M0:(mine.length&&bS(mine[mine.length-1].c)<4&&y===bS(mine[mine.length-1].c)&&bL(plast.c)>=3?y:-1);
     if(fitS>=0&&st.last<BID(gameLv(fitS),fitS)&&!/invitatie|uitnodig/.test(D(plast))){
@@ -3180,12 +3199,12 @@ function ctxOpts(st,seat){
     // E2. uitnodiging van partner (ook een niet-forcing herhaling op drieniveau)
     const inv=/invitatie|uitnodig/.test(D(plast))||(!(plast.e&&plast.e.force)&&(bL(plast.c)===3||(bL(plast.c)===2&&P.max>10))&&y<4&&prev&&py(prev)===y&&!/forcing/.test(D(plast)))||(y===4&&bL(plast.c)===2&&!(plast.e&&plast.e.force)&&P.max<=12&&st.opener!==pa);
     if(inv&&mine.length>0&&st.last<BID(3,4)+5){ // een uitnodiging geldt alleen voor wie al iets geboden heeft
-      const acc=(h,L,p)=>p>=mid||p+sPts(h,L,y<4?y:0,P.len[y<4?y:0])>=mid+2;
+      const acc=(h,L,p)=>p>=mid||(y<4&&L[y]+P.len[y]>=8&&p+sPts(h,L,y,P.len[y])>=mid+2); // korte punten tellen alleen mee met een fit (spel 847)
       if(y<2)R.push({c:BID(4,y),test:(h,L,p)=>acc(h,L,p)&&L[y]+P.len[y]>=8||(acc(h,L,p)&&L[y]>=2&&P.len[y]>=6),d:'maximum: manche'});
       R.push({c:BID(3,4),test:(h,L,p)=>acc(h,L,p)&&BID(3,4)>st.last&&[0,1,2,3].filter(s=>!ourSuits.has(s)||oppSuits.has(s)).every(s=>stopper(h,s)),d:'maximum met stops: 3SA'});
       if(y>=2&&y<4)R.push({c:BID(5,y),test:(h,L,p)=>acc(h,L,p)&&L[y]+P.len[y]>=8,d:'maximum met fit: manche'});
       if(y===4)R.push({c:BID(3,4),test:(h,L,p)=>acc(h,L,p)&&BID(3,4)>st.last,d:'maximum: 3SA'});
-      if(y<2)R.push({c:BID(4,y),test:(h,L,p)=>p>=mid+2&&P.len[y]>=6&&L[y]>=1,d:'ruim maximum: manche'}); // ook zonder stops niet passen met ruim maximum (spel 302)
+      if(y<2)R.push({c:BID(4,y),test:(h,L,p)=>acc(h,L,p)&&P.len[y]>=6&&L[y]>=1&&BID(4,y)>st.last,d:'maximum: manche in partners zeskaart'}); // ook met een singleton (spel 302) // ook zonder stops niet passen met ruim maximum (spel 302)
       R.push({c:BID(3,4),test:(h,L,p)=>p>=mid+2&&BID(3,4)>st.last,d:'ruim maximum: 3SA'});
       R.push({c:PASS,d:'minimum: pas'});
       return R;
