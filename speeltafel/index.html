@@ -878,7 +878,26 @@ function penOpts(st,seat){
   }
   return R;
 }
-function options(st,seat){const LR=landyRebid(st,seat);if(LR)return LR;const P=penOpts(st,seat),O=options0(st,seat);return artDbl(st,seat,P.length?[...P,...O]:O)}
+// forcing pas: wij boden 4♥/4♠ op kracht en zij gaan daar direct overheen op vijfniveau. De eerste speler past met een korte kleur (partner beslist),
+// doubleert met 2+ kaarten in hun kleur; partner past daarna nooit: 5 in onze hoge kleur met een grote fit zonder verspilde plaatjes, anders doublet (spel 52290). Alleen als wij openden
+function forcingPass(st,seat){
+  if(st.dbl||st.last<BID(5,3)||st.last>BID(5,0)||side(st.lastBy)===side(seat)||side(st.opener)!==side(seat))return null;
+  const pa=(seat+2)%4,bids=st.calls.filter(x=>x.c>=0),lt=bids[bids.length-1],g=bids[bids.length-2],t=bS(st.last);
+  if(!g||side(g.seat)!==side(seat)||bL(g.c)!==4||bS(g.c)>1||bS(g.c)===t)return null;
+  if(/azen|RKCB|sleutel|cuebid|beide|vraag|controle|splinter/i.test((lt.e&&lt.e.d)||''))return null;
+  const M=bS(g.c),me=st.K[seat],P=st.K[pa];
+  if(me.len[M]+P.len[M]<8||Math.min(me.min,P.min)<6||me.min+P.min<20)return null; // zwakke of verdedigende manche: pas is gewoon pas
+  const after=st.calls.length-1-st.calls.indexOf(lt),five=cheapest(st,M)===5;
+  if(after===0)return [
+    ...(five?[{c:BID(5,M),test:(h,L,p)=>(L[M]+P.len[M]>=10||(L[M]+P.len[M]>=9&&[0,1,2,3].some(x=>x!==M&&L[x]<=1)))&&p+sPts(h,L,M,P.len[M])+P.min>=26,d:`fit ${SU[M]} met verdeling: 5${SU[M]} boven hun offer`}]:[]),
+    {c:DBL,len:ln(t,2),d:'strafdoublet: zij bieden door boven ons bod'},
+    {c:PASS,mx:[0,1,2,3].map(x=>x===t?1:13),d:`forcing pas: kort in ${SU[t]}, partner beslist (doublet of ${five?'5'+SU[M]:'doorbieden'})`}];
+  if(after===2)return [
+    ...(five?[{c:BID(5,M),test:(h,L)=>L[M]+P.len[M]>=10&&!bySuit(h,t).some(c=>rank(c)>=9&&rank(c)<12),d:`na de forcing pas: fit van 10+ kaarten en geen H, V of B in ${SU[t]}: 5${SU[M]}`}]:[]),
+    {c:DBL,d:'strafdoublet na de forcing pas van partner'}];
+  return null;
+}
+function options(st,seat){const LR=landyRebid(st,seat)||forcingPass(st,seat);if(LR)return LR;const P=penOpts(st,seat),O=options0(st,seat);return artDbl(st,seat,P.length?[...P,...O]:O)}
 // B5C 13.1: (1SA)-Landy 2♣-(pas)-2♦ (geen voorkeur): de Landy-bieder biedt zijn langste hoge kleur, bij gelijke lengte ♥ (spel 64238)
 function landyRebid(st,seat){
   const mine=st.calls.filter(x=>x.seat===seat&&x.c!==PASS),pc=st.calls.filter(x=>x.seat===(seat+2)%4&&x.c!==PASS);
