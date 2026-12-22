@@ -1734,6 +1734,8 @@ function options0(st,seat){
   // R2-20. volgbieder na een nieuwe kleur van partner (niet forcing)
   if(st.opener>=0&&side(st.opener)!==side(seat)&&mine.length===1&&bS(mine[0].c)<4&&his.length===1&&bS(his[0].c)<4&&bS(his[0].c)!==bS(mine[0].c)&&!oppSuits.has(bS(his[0].c))&&st.lastBy===pa&&!(his[0].e&&his[0].e.force)){
     const y=bS(his[0].c),o=bS(mine[0].c);
+    // partner bood 3♥/3♠ na ons volgbod op hun zwakke twee: uitnodigend met een 5+-kaart (B5C 11.3, spel 80907)
+    if(y<2&&bL(his[0].c)===3&&[2,1,0].some(x=>st.openBid===BID(2,x)))return [{c:BID(4,y),min:14,sup:y,len:ln(y,3),d:`manche: 3+ ${SU[y]}, 14+ fitpunten`},{c:BID(3,4),min:14,test:h=>stopper(h,bS(st.openBid)),d:'14+ punten, stop in hun kleur: 3SA'},{c:BID(4,y),min:16,len:ln(y,2),d:`manche: 2-kaart ${SU[y]}, 16+ punten`},{c:PASS,d:'minimum: pas'}];
     return [{c:BID(cheapest(st,y),y),min:15,len:ln(y,3),test:()=>cheapest(st,y)<=3,d:`3+ ${SU[y]}, 15+`},{c:BID(cheapest(st,o),o),len:ln(o,6),min:13,test:()=>cheapest(st,o)<=3,d:'6+ eigen kleur, 13+'},{c:PASS,d:'pas'}];
   }
   // R2-20b. advancer na een verhoging van zijn kleur door de volgbieder (15+)
@@ -2981,12 +2983,16 @@ function options0(st,seat){
       if(s<2)O2.push({c:BID(l,s),min:lo,max:lv===1?10:12,sup:s,len:ln(s,3),d:`verhoging: 3+ ${SU[s]}`});
       for(const t of unbid)if(t!==s){const lt=cheapest(st,t)+1;if(lt<=3)O2.push({c:BID(lt,t),min:12,max:15,len:ln(t,6),test:h=>sQual(h,t)>=12,d:`sprong: goede 6+ ${SU[t]}, 12-15 punten`})}
       for(const t of unbid)if(t!==s){const lt=cheapest(st,t);if(lt<=2)O2.push({c:BID(lt,t),min:8,max:15,len:ln(t,5),test:(h,L)=>!(s<2&&L[s]>=3),d:`eigen kleur: 5+ ${SU[t]}, niet forcing`})}
+      // B5C 11.3: na een volgbod op hun zwakke twee toont 3♥/3♠ een 5+-kaart met uitnodigende kracht (spel 80907)
+      const zw2=[2,1,0].some(x=>st.openBid===BID(2,x))&&st.lastBy===pa,drie=max=>{if(zw2)for(const t of [0,1])if(unbid.includes(t)&&t!==s&&cheapest(st,t)===3)O2.push({c:BID(3,t),min:10,...(max?{max}:{}),sup:t,len:ln(t,5),test:(h,L,p)=>p>=8&&!(s<2&&L[s]>=3)&&(t===0?L[0]>=L[1]:!unbid.includes(0)||cheapest(st,0)>3||s===0||L[1]>L[0]),d:`eigen kleur: 5+ ${SU[t]}, 10-14 fitpunten, uitnodigend`})};
+      drie(14);
       O2.push({c:BID(3,4),min:lv===1?16:13,test:stopAll,d:'manche in SA: stop in hun kleur'});
       if(ts<4&&cheapest(st,ts)<=3)O2.push({c:BID(cheapest(st,ts),ts),min:13,test:(h,L,p)=>!stopAll(h)||p>=17,d:'cuebid: sterk, geen stop in hun kleur',force:1});
       if(s>=2&&l+1<=gl)O2.push({c:BID(l+1,s),min:10,max:12,sup:s,len:ln(s,3),d:`sprongverhoging: 3+ ${SU[s]}`});
       O2.push({c:BID(2,4),min:lv===1?13:10,max:lv===1?15:12,test:stopAll,d:'stop in hun kleur, invitatie'});
       if(cheapest(st,4)===1)O2.push({c:BID(1,4),min:9,max:12,d:'9-12 punten, geen fit (stop niet nodig)'});
       if(s>=2)O2.push({c:BID(l,s),min:lo,max:12,sup:s,len:ln(s,3),d:`verhoging: 3+ ${SU[s]}`});
+      drie(0); // sterker, maar geen 3SA of cuebid mogelijk
       O2.push({c:PASS,d:'geen steun, geen eigen kleur'});
       return O2;
     }
