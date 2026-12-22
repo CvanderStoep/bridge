@@ -363,7 +363,7 @@ function bidSt(){return auctionState(S.auction.dealer,S.auction.calls)}
 function scheduleBid(){
   const my=++token;if(!S||S.phase!=='bid')return;
   const st=bidSt();
-  if(auctionOver(st)){if(!S.bidDone){S.bidDone=true;render();afterAuction(st)}return}
+  if(auctionOver(st)){if(!S.bidDone){S.bidDone=true;render();afterAuction()}return}
   const seat=toAct(st);if(seat===2)return;
   const sp=SPD[prefs.spd]||SPD.norm;
   setTimeout(()=>{if(my!==token)return;const o=chooseCall(st,seat,S.orig[seat]);S.auction.calls.push(o.c);render();scheduleBid()},sp.ai);
@@ -373,11 +373,7 @@ function southCall(c){
   hist.push(JSON.stringify(S));S.auction.calls.push(c);$('status').textContent='';render();scheduleBid();
 }
 function auctionLine(A){const st=newAState(A.dealer);return A.calls.map(c=>{const seat=toAct(st);applyCall(st,seat,c,null);return SL[seat]+' '+callTxt(c)}).join(', ')}
-function afterAuction(st){
-  const fc=finalContract(st);
-  feedItem('Jouw biedingen naast de biedcomputer',bidCompare());
-  if(!fc||fc.decl%2===1)ddTable(); // NZ speelt niet: dan mag alles open; anders pas na het afspelen
-}
+function afterAuction(){feedItem('Jouw biedingen naast de biedcomputer',bidCompare())} // 'Wat zat erin?' rekent alleen na een klik op de knop
 function ddText(res){
   const txt=[4,0,1,2,3].map(t=>`${STR[t]} ${res[t]}`).join(' · ');
   // beste contract: hoogste score; bij gelijke score de manche of het slem (3SA met 10 slagen, niet 4SA), anders het hoogste niveau (3♠, niet 1♠ +2)
@@ -456,7 +452,6 @@ function finishTrick(){
   S.trick=[];S.turn=w.seat;simRun++;
   if(S.tricks.length===13)S.done=true;
   render();schedule();
-  if(S.done)ddTable();
 }
 
 /* ---------- double dummy + simulatie ---------- */
