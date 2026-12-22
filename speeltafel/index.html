@@ -256,7 +256,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <button data-act="load">Laad</button>
 <label>Tempo <select id="spd"><option value="slow">Rustig</option><option value="norm" selected>Normaal</option><option value="fast">Snel</option></select></label>
 <label>Biedweergave <select id="lay"><option value="lijst">Lijst</option><option value="tafel">Tafel</option></select></label>
-<label>Nieuw spel <select id="soort"><option value="nz">NZ sterk (samen 23+ punten)</option><option value="alle">Alle spellen</option><option value="ow">Tegenspelen</option></select></label>
+<label>Nieuw spel <select id="soort"><option value="nz">NZ sterk (samen 23+ punten)</option><option value="alle">Alle spellen</option><option value="ow">Tegenspelen</option><option value="sa">1SA-opening</option><option value="stoor">Tegenpartij biedt mee</option><option value="zwak">Zwakke opening</option><option value="manche">Manche</option><option value="slem">Slem</option><option value="k2">Sterke 2♣</option></select></label>
 </fieldset>
 <details id="own"><summary>Eigen spel invoeren</summary>
 <p>Alleen Noord en Zuid: kies de kaarten hieronder uit het pak, of typ ze in de velden. Oost en West krijgen de overige kaarten willekeurig.</p>
@@ -319,21 +319,33 @@ const partij=leider=>leider!==!!S.def?'Noord-Zuid':'Oost-West';
 const echteHanden=h=>S.rot?[0,1,2,3].map(q=>h[(q-S.rot+4)%4]):h;
 let prefs={spd:'norm',vul:false,soort:'nz',mode:'bid',lay:'lijst'};
 try{const o=JSON.parse(localStorage.getItem('bt-prefs')||'{}');if(!o.soort&&o.strong===false)o.soort='alle';delete o.strong;Object.assign(prefs,o)}catch(e){} // strong = het vroegere vinkje
-if(!['nz','alle','ow'].includes(prefs.soort))prefs.soort='nz';
+const SOORTEN=['nz','alle','ow','sa','stoor','zwak','manche','slem','k2'];if(!SOORTEN.includes(prefs.soort))prefs.soort='nz';
 const savePrefs=()=>{try{localStorage.setItem('bt-prefs',JSON.stringify(prefs))}catch(e){}};
 
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function dealFrom(seed){const r=rng(seed),d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=Math.floor(r()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return [0,1,2,3].map(i=>d.slice(i*13,i*13+13))} // één nummer = altijd precies één spel
-// keuzelijst Nieuw spel: 'nz' = Noord-Zuid samen 23+ punten; 'ow' = Oost-West krijgen het contract als iedereen biedt zoals de biedcomputer
-function owContract(n){
+// keuzelijst Nieuw spel: de computer biedt een spel eerst in stilte uit en kijkt of het bij de keuze past (nz = samen 23+ punten, zonder bieden)
+function stilBieden(n){
   const h=dealFrom(n),dealer=(n-1)%4,st=newAState(dealer);
   for(let k=0;k<60&&!auctionOver(st);k++){const q=toAct(st),c=chooseCall(st,q,h[q]).c;applyCall(st,q,c,explainCall(st,q,c))}
-  const fc=auctionOver(st)?finalContract(st):null;return !!fc&&fc.decl%2===1;
+  return {st,fc:auctionOver(st)?finalContract(st):null};
 }
+const nzManche=fc=>fc.decl%2===0&&fc.level<6&&fc.level>=(fc.strain===4?3:fc.strain<2?4:5);
+const PAST={
+  nz:n=>{const h=dealFrom(n);return hcp(h[0])+hcp(h[2])>=23},
+  ow:n=>{const {fc}=stilBieden(n);return !!fc&&fc.decl%2===1},
+  sa:n=>{const {st}=stilBieden(n);return st.opener%2===0&&st.openBid===BID(1,4)},
+  // Noord-Zuid openen en een tegenstander biedt of doubleert in zijn eerste beurt daarna
+  stoor:n=>{const {st}=stilBieden(n);if(st.opener%2!==0)return false;const i=st.calls.findIndex(x=>x.c>=0);return [i+1,i+3].some(k=>st.calls[k]&&st.calls[k].c!==PASS)},
+  // zwakke twee (2♦, 2♥, 2♠) of een preëmpt in een kleur, door wie dan ook
+  zwak:n=>{const {st}=stilBieden(n);return [2,1,0].some(s=>st.openBid===BID(2,s))||[3,4,5].some(l=>[0,1,2,3].some(s=>st.openBid===BID(l,s)))},
+  manche:n=>{const {fc}=stilBieden(n);return !!fc&&nzManche(fc)},
+  slem:n=>{const {fc}=stilBieden(n);return !!fc&&fc.decl%2===0&&fc.level>=6},
+  k2:n=>{const {st}=stilBieden(n);return st.opener%2===0&&st.openBid===BID(2,3)},
+};
 function kiesSeed(n){
-  if(prefs.soort==='alle')return n;
-  const past=prefs.soort==='ow'?owContract:x=>{const h=dealFrom(x);return hcp(h[0])+hcp(h[2])>=23};
-  for(let k=0;k<1000;k++){if(past(n))return n;n=n%99999+1}
+  const past=PAST[prefs.soort];if(!past)return n;
+  for(let k=0;k<5000;k++){if(past(n))return n;n=n%99999+1}
   return n;
 }
 const rotate=h=>[h[2],h[3],h[0],h[1]];
