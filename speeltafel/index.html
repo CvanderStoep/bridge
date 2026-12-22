@@ -4067,6 +4067,11 @@ function openingLeadFrom(h,seat=3,info=null){
      const q=seqIdx(r,nt)>=0||ah;sc-=q?8:20;W.push(q?'door de tegenpartij geboden, maar met een serie':'door de tegenpartij geboden')}                              // niet in hun kleur, behalve met een serie
     if(!nt&&s===tr&&[...I.o].filter(x=>x!==tr).length>=2&&!r.some(x=>x>=9)&&r.length>=2&&r.length<=3){sc+=16;W.push('kleine troef: de tegenpartij liet twee kleuren zien')} // zij hebben twee kleuren: kleine troef tegen het introeven
     if(sc>bs){bs=sc;best=s}}
+  // met AH in een zijkleur én een singleton: eerst de aas, dan zie je de dummy en kun je de singleton daarna nog spelen (spel 79044)
+  if(!nt&&best!==tr&&bySuit(h,best).length===1&&!h.includes(best*13+12)){ // een kale aas houdt zelf al de slag
+    const ah=[0,1,2,3].filter(x=>x!==tr&&h.includes(x*13+12)&&h.includes(x*13+11)&&bySuit(h,x).length<7&&I.pl[x]+bySuit(h,x).length<10);
+    if(ah.length){best=ah.sort((x,y)=>I.o.has(x)-I.o.has(y)||bySuit(h,y).length-bySuit(h,x).length)[0];why[best]=['eerst de aas: je ziet de dummy en kunt daarna je singleton nog spelen']}
+  }
   const cs=bySuit(h,best),card=!nt&&best!==tr&&rank(cs[0])===12&&cs.length>1?cs[0]:leadCard(cs,nt);
   if(info){info.card=card;info.why=why[best];info.nt=nt;info.trump=best===tr;info.opp=I.o.has(best);info.o=I.o}
   return card;
