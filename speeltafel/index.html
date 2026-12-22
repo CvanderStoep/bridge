@@ -4056,12 +4056,34 @@ function equiv(mine,seat,ok){
   let i=0;while(i+1<mine.length&&ok(mine[i+1])){const a=rank(mine[i]),b=rank(mine[i+1]);if(out.some(x=>x<a&&x>b))break;i++}
   return mine[i];
 }
+// wat een kleur nog waard is als de tegenpartij hem van boven af speelt (elke ronde hun hoogste en twee lage kaarten):
+// vang = kaarten die dan een hoge kaart van hen kloppen (H met 1 kaart ernaast, V met 2, B met 3), lang = slagen omdat hun kaarten op zijn
+function suitWorth(cs,out){
+  const m=cs.map(rank),o=[...out].sort((a,b)=>b-a);let vang=0,lang=0;
+  while(m.length){
+    if(!o.length){lang+=m.length;break}
+    const t=o.shift();o.splice(-2);
+    if(m[0]>t){vang++;m.shift()}else m.pop();
+  }
+  return {vang,lang};
+}
+// heeft deze speler laten zien dat hij de kleur niet meer heeft?
+function shownOut(x,s){return [...S.tricks.map(t=>t.cards),S.trick].some(t=>t.length&&suit(t[0].card)===s&&t.some(q=>q.seat===x&&suit(q.card)!==s))}
 function discard(seat){
-  const h=S.hands[seat],tr=trump(),p=partner(seat);
+  // alleen eigen kaarten, de dummy en de gespeelde kaarten tellen mee; per kleur: wat kost het als de laagste kaart weggaat?
+  const h=S.hands[seat],tr=trump(),p=partner(seat),D=S.hands[0];
   const ss=[0,1,2,3].filter(s=>s!==tr&&h.some(c=>suit(c)===s));
   if(!ss.length)return [...h].sort((a,b)=>a-b)[0];
   let best=ss[0],bv=1e9;
-  for(const s of ss){const cs=bySuit(h,s);let v=cs.filter(c=>isTop(c,seat)).length*10+hcp(cs)+(S.led[seat].includes(s)||S.led[p].includes(s)?6:0)-cs.length*.5;if(v<bv){bv=v;best=s}}
+  for(const s of ss){
+    const cs=bySuit(h,s),n=cs.length,low=cs[n-1],out=outstanding(seat).filter(c=>suit(c)===s).map(rank),ds=bySuit(D,s);
+    const a=suitWorth(cs,out),b=suitWorth(cs.slice(0,-1),out);
+    const weg=!ds.length&&shownOut(2,s); // leider en dummy hebben de kleur niet meer: niets meer tegen te houden
+    let v=(a.vang-b.vang)*(weg?3:10)+(a.lang-b.lang)*2+hcp([low])-n*.5;
+    if(ds.length>=n&&rank(cs[0])>rank(ds[ds.length-1]))v+=1; // even lang blijven als de dummy (klein: beslist alleen als het verder gelijk is)
+    if(n===1&&S.led[p].includes(s))v+=1;                      // laatste kaart om partner te bereiken
+    if(v<bv){bv=v;best=s}
+  }
   const cs=bySuit(h,best);return cs[cs.length-1];
 }
 function follow(seat){
