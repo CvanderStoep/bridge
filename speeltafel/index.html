@@ -390,8 +390,9 @@ function ddTable(){
   if(S.dd&&S.ddKey===S.orig.flat().join()+'|'+ewJ){const it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','');it.p.textContent=ddText(S.dd);return}
   const my=token,it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','Rekenen…'),H=S.orig.map(h=>[...h]),key=S.orig.flat().join()+'|'+ewJ;
   const alive=()=>my===token&&S;
+  let ready;const pr=new Promise(r=>{ready=r});
   const finish=res=>{
-    if(!alive()){it.li.remove();return}
+    ready();if(!alive()){it.li.remove();return}
     S.dd=res;S.ddKey=key;
     it.p.textContent=ddText(res);
   };
@@ -403,7 +404,7 @@ function ddTable(){
     if(alive())it.p.textContent=`Rekenen… ${Math.round(done*100/jobs.length)}%`;
     if(done===jobs.length)finish(got)};
   const one=j=>{const mk=ddSolver(H,j.tr<4?j.tr:-1);let lo=0,hi=13;while(lo<hi){const m=(lo+hi+1)>>1;if(mk([],m,j.ld))lo=m;else hi=m-1}return lo};
-  const mainThread=from=>{let k=from;const step=()=>{if(!alive()){it.li.remove();return}put(jobs[k],one(jobs[k]));k++;if(k<jobs.length)setTimeout(step,0)};setTimeout(step,30)};
+  const mainThread=from=>{let k=from;const step=()=>{if(!alive()){it.li.remove();ready();return}put(jobs[k],one(jobs[k]));k++;if(k<jobs.length)setTimeout(step,0)};setTimeout(step,30)};
   let ws=[];
   try{
     const src=`const DDF=${JSON.stringify(DDF)};${ddSolver.toString()};
@@ -412,7 +413,7 @@ onmessage=e=>{const {H,j}=e.data;const mk=ddSolver(H,j.tr<4?j.tr:-1);let lo=0,hi
     const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));
     let next=0,failed=false;
     const stopAll=()=>{ws.forEach(w=>w.terminate());ws=[]};
-    const feed=w=>{if(!alive()){stopAll();it.li.remove();return}if(next<jobs.length){w.postMessage({H,j:jobs[next++]})}else w.terminate()};
+    const feed=w=>{if(!alive()){stopAll();it.li.remove();ready();return}if(next<jobs.length){w.postMessage({H,j:jobs[next++]})}else w.terminate()};
     for(let i=0;i<n;i++){const w=new Worker(url);ws.push(w);
       w.onmessage=e=>{put(e.data.j,e.data.v);feed(w)};
       w.onerror=ev=>{ev.preventDefault&&ev.preventDefault();if(failed)return;failed=true;stopAll();
@@ -420,6 +421,7 @@ onmessage=e=>{const {H,j}=e.data;const mk=ddSolver(H,j.tr<4?j.tr:-1);let lo=0,hi
         for(const k in got)delete got[k];done=0;mainThread(0)};
       feed(w)}
   }catch(e){ws.forEach(w=>w.terminate());mainThread(0)}
+  return pr;
 }
 function playBid(){
   const st=bidSt(),fc=finalContract(st);if(!fc||fc.decl%2)return;
@@ -443,13 +445,13 @@ function play(seat,card){
   S.trick.push({seat,card});
   S.turn=(seat+1)%4;
   render();schedule();
-  simRun++;
+  stopSim();
 }
 function finishTrick(){
   const w=trickWinner(S.trick,trump());
   S.tricks.push({cards:S.trick,winner:w.seat});
   if(isNS(w.seat))S.ns++;else S.ew++;
-  S.trick=[];S.turn=w.seat;simRun++;
+  S.trick=[];S.turn=w.seat;stopSim();
   if(S.tricks.length===13)S.done=true;
   render();schedule();
 }
@@ -609,6 +611,7 @@ function candidates(seat){
   return out;
 }
 let simRun=0,simPool=null,simPend=null,simAbort=null;
+function stopSim(){simRun++;if(simAbort)simAbort()} // de stand verandert: de lopende berekening geeft 'gestopt' terug
 // vaste pool van rekenhulpen (Web Workers): blijft bestaan tussen berekeningen, wordt bij afbreken vervangen
 function getPool(){
   if(simPool)return simPool;
@@ -3707,8 +3710,8 @@ function runSim(show){
     return lastSim.p.then(r=>{if(it){it.li.remove();if(r)showSim(r)}return r});
   }
   const pr=simulate(100,(d,n)=>{if(it)it.p.textContent=`Rekenen… ${Math.round(100*d/n)}%`}).then(r=>{
-    if(it)it.li.remove();
-    if(!r||posKey()!==key){if(lastSim&&lastSim.key===key+'…')lastSim=null;if(it)feedItem('Kansen','Gestopt: er is intussen een kaart gespeeld.');return null}
+    const vis=it&&it.li.isConnected;if(it)it.li.remove();
+    if(!r||posKey()!==key){if(lastSim&&lastSim.key===key+'…')lastSim=null;if(vis)feedItem('Kansen','Gestopt: de stand is intussen veranderd.');return null}
     lastSim={key,r};
     if(show)showSim(r);
     return r;
@@ -3720,7 +3723,7 @@ function coach(title,task,all,tier,extra){
   if(!sample)return;
   const {p}=feedItem(title,'Coach denkt na…');
   const prompt=S.phase==='bid'?`${COACH_BID}\n\n${bidSit(all)}\n\nOpdracht: ${task}`:`${COACH}\n\n${sit(all)}${extra?'\n\n'+extra:''}\n\nOpdracht: ${task}`;
-  sample(prompt,{modelTier:tier,cache:false,onText:({text})=>{p.textContent=text}})
+  return sample(prompt,{modelTier:tier,cache:false,onText:({text})=>{p.textContent=text}})
     .then(r=>{p.textContent=r.text})
     .catch(e=>{
       if(e&&e.code==='rate_limited'){p.textContent='De coach krijgt even te veel vragen. Probeer het straks opnieuw.'}
@@ -3782,7 +3785,8 @@ function rulePlayTip(r){
 // double dummy door het gespeelde spel heen: waar ging een slag verloren of werd er een cadeau gegeven
 let ddWalkCache=null,ddQ=Promise.resolve();
 function ddWalk(upto,onDone){ // één tegelijk, zodat de cache niet door twee berekeningen tegelijk wordt aangepast
-  ddQ=ddQ.then(()=>new Promise(res=>{try{ddWalk1(upto,c=>{try{onDone(c)}finally{res()}},res)}catch(e){res()}}));
+  const my=token; // even wachten, zodat de knop zichtbaar op slot staat voor het rekenen begint
+  return ddQ=ddQ.then(()=>new Promise(res=>setTimeout(()=>{if(my!==token)return res();try{ddWalk1(upto,c=>{try{onDone(c)}finally{res()}},res)}catch(e){res()}},30)));
 }
 function ddWalk1(upto,onDone,abort){
   const tr=trump(),sig=t=>S.tricks.slice(0,t).map(x=>x.cards.map(p=>p.card).join(',')).join('/'),base=JSON.stringify([S.orig,S.contract]);
@@ -3827,8 +3831,9 @@ function rulePlayReview(){
     feedItem('Tussenstand',`${S.ns} slagen voor Noord-Zuid na ${S.tricks.length} slag${S.tricks.length===1?'':'en'}; nodig ${need}.\n\nTelling van de resterende kaarten:\n`+rulePlanTxt());
     return;
   }
-  const it=feedItem('Nabespreking','Elke kaart wordt double dummy nagerekend…');
-  ddWalk(13,c=>{
+  const it=feedItem('Nabespreking','Elke kaart wordt double dummy nagerekend…');let ok=false;
+  return ddWalk(13,c=>{
+    ok=true;
     const L=[`Met alle kaarten open waren bij de uitkomst ${c.T0} slagen te halen in ${ctxt(S.contract)} (nodig ${need}). Je maakte er ${S.ns}.`];
     const ns=c.ev.filter(e=>isNS(e.seat)&&e.to<e.from),ew=c.ev.filter(e=>!isNS(e.seat));
     if(ns.length)L.push('\nWaar ging een slag verloren:\n'+ns.map(evTxt).join('\n'));
@@ -3837,9 +3842,19 @@ function rulePlayReview(){
     L.push('\nLet op: double dummy kent alle kaarten. Een verloren slag was met de zichtbare kaarten soms niet te vermijden; vergelijk met de kansen per kaart.');
     L.push('\nBeginsituatie:\n'+cleanAnalyse(analyse(S.orig[0],S.orig[2],'begin van het spel')));
     it.p.textContent=L.join('\n');
-  });
+  }).then(()=>{if(!ok)it.li.remove()});
 }
-function clearFeed(){$('feed').innerHTML=''}
+function clearFeed(){$('feed').innerHTML='';stopSim();busy.clear();showBusy()}
+// een coachknop staat op slot zolang zijn eigen berekening loopt
+const busy=new Map();
+function showBusy(){document.querySelectorAll('.ask [data-act]').forEach(b=>{b.disabled=busy.has(b.dataset.act)})}
+function lock(a,p){
+  if(!p||!p.then)return;
+  const id={};busy.set(a,id);showBusy();
+  // iets later vrijgeven: een klik die tijdens het laatste rekenwerk in de wacht stond, telt dan niet mee
+  const free=()=>setTimeout(()=>{if(busy.get(a)===id){busy.delete(a);showBusy()}},200);
+  p.then(free,free);
+}
 function showFeed(){const li=$('feed').firstElementChild;if(li)li.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function schedule(){
   const my=++token;
@@ -4297,7 +4312,7 @@ document.addEventListener('click',e=>{
   const ci=e.target.closest('[data-ci]');
   if(ci&&S){const st=S.auction?bidSt():null;if(st){const x=st.calls[+ci.dataset.ci];$('status').textContent=`${SEAT[x.seat]} ${callTxt(x.c)}: ${x.e&&x.e.d?x.e.d:'geen uitleg'}${x.e&&x.e.gen?' (algemene regel van de biedcomputer)':''}`}return}
   const b=e.target.closest('[data-act]');if(!b)return;
-  const a=b.dataset.act;
+  const a=b.dataset.act;if(busy.has(a))return;
   if(['tip','review','ask','sim'].includes(a))setTimeout(showFeed,0);
   if(a==='mode'){prefs.mode=b.dataset.m;savePrefs();newGame(S&&S.seed?S.seed:null,S&&!S.seed?S.orig.map(x=>[...x]):null);return}
   if(a==='hint'){const st=bidSt(),o=chooseCall(st,2,S.orig[2]);$('status').textContent=`Biedcomputer: ${callTxt(o.c)}${o.d?' — '+o.d:''}`;return}
@@ -4306,15 +4321,15 @@ document.addEventListener('click',e=>{
   if(!sample&&S&&S.phase==='bid'&&a==='tip'){ruleBidTip();return}
   if(a==='bidreview'||(a==='review'&&S&&S.phase==='bid'&&auctionOver(bidSt()))){
     const fc=finalContract(bidSt()),open=S.showAll||!fc||fc.decl%2===1; // NZ moet nog spelen: coach ziet alleen wat Zuid ziet
-    coach('Bespreking van de bieding',open?'De bieding is klaar en je ziet alle vier de handen. Bespreek de bieding van Zuid (de speler) volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en wat was het beste eindcontract voor Noord-Zuid. Gebruik de double-dummy-uitkomst als die erbij staat. Hoogstens 180 woorden.':'De bieding is klaar, maar Noord-Zuid moeten het spel nog spelen. Je ziet daarom alleen de hand van Zuid en de bieding met de uitleg; verklap niets over de andere handen. Bespreek de bieding van Zuid volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en of het eindcontract logisch is gezien wat Zuid weet. Hoogstens 180 woorden.',open,'complex');showFeed();return}
+    lock(a,coach('Bespreking van de bieding',open?'De bieding is klaar en je ziet alle vier de handen. Bespreek de bieding van Zuid (de speler) volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en wat was het beste eindcontract voor Noord-Zuid. Gebruik de double-dummy-uitkomst als die erbij staat. Hoogstens 180 woorden.':'De bieding is klaar, maar Noord-Zuid moeten het spel nog spelen. Je ziet daarom alleen de hand van Zuid en de bieding met de uitleg; verklap niets over de andere handen. Bespreek de bieding van Zuid volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en of het eindcontract logisch is gezien wat Zuid weet. Hoogstens 180 woorden.',open,'complex'));showFeed();return}
   if(S&&S.phase==='bid'&&(a==='tip'||a==='review'||a==='sim')){
-    if(a==='tip')coach('Biedtip','Zuid (de speler) is aan de beurt of denkt na over de bieding. Geef een tip volgens Berry5: wat zou je nu bieden en waarom? Gebruik alleen wat Zuid kan zien. Hoogstens 80 woorden.',false,'complex');
-    else if(a==='review')coach('Bespreking van de bieding',auctionOver(bidSt())?'Bespreek de bieding van Zuid volgens Berry5 en noem het beste eindcontract. Hoogstens 180 woorden.':'De bieding is nog bezig. Bespreek kort de bieding tot nu toe vanuit wat Zuid kan zien. Hoogstens 120 woorden.',auctionOver(bidSt()),'complex');
+    if(a==='tip')lock(a,coach('Biedtip','Zuid (de speler) is aan de beurt of denkt na over de bieding. Geef een tip volgens Berry5: wat zou je nu bieden en waarom? Gebruik alleen wat Zuid kan zien. Hoogstens 80 woorden.',false,'complex'));
+    else if(a==='review')lock(a,coach('Bespreking van de bieding',auctionOver(bidSt())?'Bespreek de bieding van Zuid volgens Berry5 en noem het beste eindcontract. Hoogstens 180 woorden.':'De bieding is nog bezig. Bespreek kort de bieding tot nu toe vanuit wat Zuid kan zien. Hoogstens 120 woorden.',auctionOver(bidSt()),'complex'));
     return;
   }
   if(a==='new')newGame(randSeed());
   else if(a==='restart')restart();
-  else if(a==='undo'&&hist.length){S=JSON.parse(hist.pop());token++;$('status').textContent='';render();if(S.phase==='bid')scheduleBid();else schedule()}
+  else if(a==='undo'&&hist.length){S=JSON.parse(hist.pop());token++;stopSim();$('status').textContent='';render();if(S.phase==='bid')scheduleBid();else schedule()}
   else if(a==='show'){S.showAll=!S.showAll;render()}
   else if(a==='leadview'){const d=$('leadDlg');d.innerHTML=leadViewHTML();if(d.innerHTML)d.showModal()}
   else if(a==='leadclose')$('leadDlg').close();
@@ -4322,13 +4337,13 @@ document.addEventListener('click',e=>{
   else if(a==='load'){const n=parseInt($('seed').value,10);if(n>0)newGame(n)}
   else if(a==='nz'){try{const seen=new Set(),n=parseHand($('nIn').value,'Noord',seen),z=parseHand($('zIn').value,'Zuid',seen);newGame(null,fillRandom([n,[],z,[]],seen));$('pbnmsg').textContent='Spel geladen; Oost en West zijn willekeurig verdeeld. Opnieuw spelen houdt dezelfde verdeling.'}catch(err){$('pbnmsg').textContent=err.message}}
   else if(a==='pbn'){try{const h=parsePBN($('pbn').value);$('pbnmsg').textContent='Spel geladen.';newGame(null,h)}catch(err){$('pbnmsg').textContent=err.message}}
-  else if(!sample&&a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4;const it=me?feedItem('Tip','Kansen per kaart berekenen…'):null;(me?runSim():Promise.resolve(null)).then(r=>{if(it)it.li.remove();rulePlayTip(r)})}
-  else if(!sample&&a==='review')rulePlayReview();
-  else if(a==='ask'){const q=$('q').value.trim();if(q){coach('Jouw vraag: '+q,`Beantwoord deze vraag van de speler: "${q}". Hoogstens 120 woorden.`,S.done,'default');$('q').value=''}}
-  else if(a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4;(me?runSim():Promise.resolve(null)).then(r=>coach('Tip',me?`${SEAT[S.turn]} is aan de beurt. Welke kaart raad je aan en waarom? Geef de redenering kort (tellen, plan, kans). Hoogstens 80 woorden.`:'Geef een korte tip over hoe de leider nu verder moet denken. Hoogstens 80 woorden.',S.done,'complex',simText(r)))}
-  else if(a==='dd'){if(S.phase==='bid'&&!auctionOver(bidSt()))feedItem('Wat zat erin?','Dit kan zodra de bieding klaar is.');else{S.showAll=true;render();ddTable()}}
-  else if(a==='sim'){if(!S||S.done||!(S.turn===0||S.turn===2))feedItem('Kansen','Dit kan alleen als Noord of Zuid aan de beurt is.');else runSim(true)}
-  else if(a==='review')coach('Nabespreking',S.done?reviewTask:'Het spel is nog bezig. Bespreek kort hoe de leider het tot nu toe heeft gespeeld en wat de beste voortzetting is, alleen vanuit wat de leider kan zien. Hoogstens 150 woorden.',S.done,'default');
+  else if(!sample&&a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4;const it=me?feedItem('Tip','Kansen per kaart berekenen…'):null,key=posKey();lock(a,(me?runSim():Promise.resolve(null)).then(r=>{if(it)it.li.remove();if(posKey()===key)rulePlayTip(r)}))}
+  else if(!sample&&a==='review')lock(a,rulePlayReview());
+  else if(a==='ask'){const q=$('q').value.trim();if(q){lock(a,coach('Jouw vraag: '+q,`Beantwoord deze vraag van de speler: "${q}". Hoogstens 120 woorden.`,S.done,'default'));$('q').value=''}}
+  else if(a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4,key=posKey();lock(a,(me?runSim():Promise.resolve(null)).then(r=>posKey()!==key?null:coach('Tip',me?`${SEAT[S.turn]} is aan de beurt. Welke kaart raad je aan en waarom? Geef de redenering kort (tellen, plan, kans). Hoogstens 80 woorden.`:'Geef een korte tip over hoe de leider nu verder moet denken. Hoogstens 80 woorden.',S.done,'complex',simText(r))))}
+  else if(a==='dd'){if(S.phase==='bid'&&!auctionOver(bidSt()))feedItem('Wat zat erin?','Dit kan zodra de bieding klaar is.');else{S.showAll=true;render();lock(a,ddTable())}}
+  else if(a==='sim'){if(!S||S.done||!(S.turn===0||S.turn===2))feedItem('Kansen','Dit kan alleen als Noord of Zuid aan de beurt is.');else lock(a,runSim(true))}
+  else if(a==='review')lock(a,coach('Nabespreking',S.done?reviewTask:'Het spel is nog bezig. Bespreek kort hoe de leider het tot nu toe heeft gespeeld en wat de beste voortzetting is, alleen vanuit wat de leider kan zien. Hoogstens 150 woorden.',S.done,'default'));
   else if(a==='copy'){const txt=toPBN(S.orig);$('pbn').value=txt;navigator.clipboard?.writeText(txt).then(()=>{$('pbnmsg').textContent='Gekopieerd.'},()=>{$('pbnmsg').textContent='Kopiëren lukte niet; selecteer de tekst hierboven.'})}
 });
 $('lvl').addEventListener('change',()=>{S.contract.level=+$('lvl').value;restart()});
