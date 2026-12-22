@@ -198,12 +198,13 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 #feed small{display:block;opacity:.75;margin-top:6px}
 @media(max-width:600px){.cards{max-width:100%}.cards>span,.cards .card-link{padding:0 9px;font-size:14px}.cards .card-link::after{margin-left:4px}#c{container-type:inline-size}.tbox{--tw:min(58px,calc((100cqw - 34px)/5));gap:3px;padding:6px;border-radius:12px}.auc{--tw:min(58px,calc((100cqw - 34px)/5));width:calc(var(--tw)*5 + 28px)}body.bidding:not(.tafel) #sW,body.bidding:not(.tafel) #sE{display:none}body.bidding:not(.tafel) #table{grid-template-areas:"n n n" "c c c" "s s s"}body.bidding.allopen:not(.tafel) #sW,body.bidding.allopen:not(.tafel) #sE{display:flex}body.bidding.allopen:not(.tafel) #table{grid-template-columns:1fr 1fr;grid-template-areas:"n n" "w e" "c c" "s s"}body.tafel #table{grid-template-columns:auto minmax(0,1fr) auto;column-gap:4px}#sW .ctiles,#sE .ctiles{--tw:31px;gap:3px}#table{border-width:7px;padding:10px 4px 14px}.lab{font-size:13px}.rows{font-size:13px;padding:5px 6px}}
 @media(prefers-reduced-motion:reduce){button.card{transition:none}}
+@media(max-width:600px){#sW .lab,#sE .lab{white-space:normal;text-align:center;max-width:23vw;line-height:1.2}#sW .rows,#sE .rows{font-size:13px;padding:5px;word-spacing:-1px}#sW .rows div,#sE .rows div{white-space:nowrap}}
 </style>
 </head>
 <body class="noai">
 <header>
 <h1>Bridge speeltafel</h1>
-<p>Bied een spel als Zuid met de computer als partner, volgens Berry5 voor Clubspelers, en speel het daarna af als Noord-Zuid het contract krijgen. Oost en West bieden en verdedigen met de Berry5-afspraken. <span class="copy">© 2026 Carlo van der Stoep</span></p>
+<p>Bied een spel als Zuid met de computer als partner, volgens Berry5 voor Clubspelers, en speel het daarna af. Krijgen Oost-West het contract, dan speel je tegen met Noord als partner. De computer biedt en verdedigt met de Berry5-afspraken. <span class="copy">© 2026 Carlo van der Stoep</span></p>
 <div class="cards" role="group" aria-label="Systeemkaart"><span>Systeemkaart</span><a class="card-link" id="skBig" href="https://claude.ai/artifact/5MS9TKA1vc67LMJLjjgY2o" target="_blank" rel="noopener">uitgebreid</a><a class="card-link" id="skSmall" href="https://cvanderstoep.github.io/bridge/systeemkaart/klein.html" target="_blank" rel="noopener">zakformaat</a></div>
 </header>
 <main>
@@ -309,6 +310,12 @@ const sortHand=h=>[...h].sort((a,b)=>DISP.indexOf(suit(a))-DISP.indexOf(suit(b))
 const $=id=>document.getElementById(id);
 
 let S=null,hist=[],token=0;
+// Zelf tegenspelen (S.def): intern is de leider altijd stoel 2 en de dummy stoel 0, ook als Oost of West speelt.
+// S.rot draait de namen terug naar de echte tafel; S.me = de interne stoel van Zuid (de speler).
+const echt=i=>(i+((S&&S.rot)||0))%4,nm=i=>SEAT[echt(i)],nl=i=>SL[echt(i)];
+const mens=i=>S.def?i===S.me:i%2===0;
+const partij=leider=>leider!==!!S.def?'Noord-Zuid':'Oost-West';
+const echteHanden=h=>S.rot?[0,1,2,3].map(q=>h[(q-S.rot+4)%4]):h;
 let prefs={spd:'norm',vul:false,strong:true,mode:'bid',lay:'lijst'};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('bt-prefs')||'{}'))}catch(e){}
 const savePrefs=()=>{try{localStorage.setItem('bt-prefs',JSON.stringify(prefs))}catch(e){}};
@@ -340,7 +347,7 @@ function autoContract(h){
 }
 
 function fresh(seed,hands,contract,vul,showAll){
-  return{seed,orig:hands.map(x=>[...x]),hands:hands.map(sortHand),contract,vul,trick:[],tricks:[],turn:3,ns:0,ew:0,showAll:!!showAll,led:{1:[],3:[]},done:false};
+  return{seed,orig:hands.map(x=>[...x]),hands:hands.map(sortHand),contract,vul,trick:[],tricks:[],turn:3,ns:0,ew:0,showAll:!!showAll,led:{0:[],1:[],2:[],3:[]},done:false};
 }
 function newGame(seed,hands){
   let h=hands||dealFrom(seed);
@@ -358,7 +365,7 @@ function newGame(seed,hands){
 }
 function restart(){
   if(S.phase==='bid'){S.auction.calls=[];S.bidDone=false;S.showAll=false;hist=[];token++;clearFeed();render();scheduleBid();return}
-  const a=S.auction,fromBid=S.fromBid;S=fresh(S.seed,S.orig,S.contract,S.vul,S.showAll);S.phase='play';S.auction=a;S.fromBid=fromBid;hist=[];token++;clearFeed();render();schedule()}
+  const a=S.auction,fromBid=S.fromBid,d=S.def?{def:true,rot:S.rot,me:S.me}:{};S=fresh(S.seed,S.orig,S.contract,S.vul,S.def?false:S.showAll);S.phase='play';S.auction=a;S.fromBid=fromBid;Object.assign(S,d);hist=[];token++;clearFeed();render();schedule()}
 function bidSt(){return auctionState(S.auction.dealer,S.auction.calls)}
 function scheduleBid(){
   const my=++token;if(!S||S.phase!=='bid')return;
@@ -372,7 +379,7 @@ function southCall(c){
   const st=bidSt();if(auctionOver(st)||toAct(st)!==2||!legalCall(st,2,c))return;
   hist.push(JSON.stringify(S));S.auction.calls.push(c);$('status').textContent='';render();scheduleBid();
 }
-function auctionLine(A){const st=newAState(A.dealer);return A.calls.map(c=>{const seat=toAct(st);applyCall(st,seat,c,null);return SL[seat]+' '+callTxt(c)}).join(', ')}
+function auctionLine(A){const st=newAState(A.dealer);return A.calls.map(c=>{const seat=toAct(st);applyCall(st,seat,c,null);return nl(seat)+' '+callTxt(c)}).join(', ')}
 function afterAuction(){feedItem('Jouw biedingen naast de biedcomputer',bidCompare())} // 'Wat zat erin?' rekent alleen na een klik op de knop
 function ddText(res){
   const txt=[4,0,1,2,3].map(t=>`${STR[t]} ${res[t]}`).join(' · ');
@@ -381,14 +388,15 @@ function ddText(res){
   let best=null,bs=-1;for(const t of [4,0,1,2,3])for(let l=Math.min(7,res[t]-6);l>=1;l--){const sc=score({level:l,strain:t},res[t],S.vul);if(sc>bs||(sc===bs&&game(l,t)&&best.strain===t)){bs=sc;best={level:l,strain:t}}}
   const over=best&&res[best.strain]>6+best.level?` (+${res[best.strain]-6-best.level})`:'';
   let s=`Slagen voor Noord-Zuid met de beste leider: ${txt}.${best?` Beste contract: ${ctxt(best)}${over}, ${bs} punten.`:' Geen enkel contract haalbaar.'}`;
-  const fc=S.phase==='bid'?finalContract(bidSt()):S.contract&&S.contract.level?S.contract:null;
+  const fc=S.phase==='bid'?finalContract(bidSt()):S.def?hunContract():S.contract&&S.contract.level?S.contract:null;
   if(fc&&fc.level){const d=fc.decl??2,ns=d%2===0,tr=ns?res[fc.strain]:res.ew,need=6+fc.level;if(tr!==undefined)
     s+=` Het geboden contract ${ctxt(fc)} door ${ns?'Noord-Zuid':'Oost-West'}: ${tr} slagen, ${tr>=need?(tr>need?'gemaakt met '+(tr-need)+(tr-need>1?' overslagen':' overslag'):'precies gemaakt'):(need-tr)+' down'}.`}
   return s+' Double dummy: alle spelers zien alle kaarten, dus perfect spel van beide kanten.'}
+const hunContract=()=>({...S.contract,decl:echt(2)});
 function ddTable(){
-  const ewJ=(()=>{const fc=S.phase==='bid'?finalContract(bidSt()):null;return fc&&fc.decl%2===1?fc.strain+','+fc.decl:''})();
+  const ewJ=(()=>{const fc=S.phase==='bid'?finalContract(bidSt()):S.def?hunContract():null;return fc&&fc.decl%2===1?fc.strain+','+fc.decl:''})();
   if(S.dd&&S.ddKey===S.orig.flat().join()+'|'+ewJ){const it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','');it.p.textContent=ddText(S.dd);return}
-  const my=token,it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','Rekenen…'),H=S.orig.map(h=>[...h]),key=S.orig.flat().join()+'|'+ewJ;
+  const my=token,it=feedItem('Wat zat erin voor Noord-Zuid (double dummy)','Rekenen…'),H=echteHanden(S.orig).map(h=>[...h]),key=S.orig.flat().join()+'|'+ewJ;
   const alive=()=>my===token&&S;
   let ready;const pr=new Promise(r=>{ready=r});
   const finish=res=>{
@@ -398,7 +406,7 @@ function ddTable(){
   };
   // één taak = één kleur met één uitkomer (O start = Zuid leider, W start = Noord leider); NZ kiest de beste leider
   const jobs=[];for(const tr of [4,0,1,2,3])for(const ld of [1,3])jobs.push({tr,ld});
-  {const fc=S.phase==='bid'?finalContract(bidSt()):null;if(fc&&fc.decl%2===1)jobs.push({tr:fc.strain,ld:(fc.decl+1)%4,ew:true})} // hun contract: NZ komt uit
+  {const fc=S.phase==='bid'?finalContract(bidSt()):S.def?hunContract():null;if(fc&&fc.decl%2===1)jobs.push({tr:fc.strain,ld:(fc.decl+1)%4,ew:true})} // hun contract: NZ komt uit
   const got={};let done=0;
   const put=(j,v)=>{if(j.ew)got.ew=13-v;else got[j.tr]=Math.max(got[j.tr]??0,v);done++;
     if(alive())it.p.textContent=`Rekenen… ${Math.round(done*100/jobs.length)}%`;
@@ -423,8 +431,15 @@ onmessage=e=>{const {H,j}=e.data;const mk=ddSolver(H,j.tr<4?j.tr:-1);let lo=0,hi
   }catch(e){ws.forEach(w=>w.terminate());mainThread(0)}
   return pr;
 }
+function startDef(fc){ // Oost of West is leider: Zuid verdedigt, Noord is de partner (computer)
+  const rot=(fc.decl+2)%4,h=[0,1,2,3].map(i=>S.orig[(i+rot)%4]),A={dealer:(S.auction.dealer-rot+4)%4,calls:[...S.auction.calls]};
+  S=fresh(S.seed,h,{level:fc.level,strain:fc.strain,dbl:fc.dbl},S.vul,false);
+  S.phase='play';S.auction=A;S.def=true;S.rot=rot;S.me=(6-rot)%4;
+  hist=[];token++;clearFeed();render();schedule();
+}
 function playBid(){
-  const st=bidSt(),fc=finalContract(st);if(!fc||fc.decl%2)return;
+  const st=bidSt(),fc=finalContract(st);if(!fc)return;
+  if(fc.decl%2){startDef(fc);return}
   let h=S.orig,A={dealer:S.auction.dealer,calls:[...S.auction.calls]};
   if(fc.decl===0){h=rotate(h);A.dealer=(A.dealer+2)%4}
   const seed=S.seed;
@@ -3668,7 +3683,20 @@ function bidSit(all){
   if(all&&S.dd)L.push('Double dummy (alle kaarten open), slagen voor Noord-Zuid: '+[4,0,1,2,3].map(t=>`${STR[t]} ${S.dd[t]}`).join(', ')+'.');
   return L.join('\n');
 }
+const COACH_DEF='Je bent een ervaren Nederlandse bridgeleraar die een clubspeler coacht bij het tegenspelen (verdedigen). De speler is Zuid, Noord is de partner. Antwoord in het Nederlands, kort, concreet en bemoedigend, in gewone tekst zonder markdown. Gebruik Nederlandse notatie: A H V B 10 en ♠ ♥ ♦ ♣, SA voor sans atout. Signaal: hoge kaart is aan, laagste kaart is af. Gebruik alleen de kaartinformatie die hieronder staat; noem een kaart nooit als die al gespeeld is.';
+function sitDef(all){
+  const c=S.contract,L=[`Contract: ${ctxt(c)} door ${nm(2)}. Nodig voor de leider: ${6+c.level} slagen.`,`Zuid (de speler), oorspronkelijke hand: ${hs(S.orig[S.me])}`];
+  if(S.tricks.length||S.trick.length)L.push(`${nm(0)} (dummy), oorspronkelijke hand: ${hs(S.orig[0])}`);
+  if(all){L.push(`Noord (partner): ${hs(S.orig[(S.me+2)%4])}`);L.push(`${nm(2)} (leider): ${hs(S.orig[2])}`)}else L.push('De handen van partner en leider zijn onbekend; beredeneer ze uit de bieding en de gespeelde kaarten.');
+  const st=auctionState(S.auction.dealer,S.auction.calls);L.push('Bieding, met de betekenis volgens Berry5:\n'+st.calls.map(x=>`${nm(x.seat)}: ${callTxt(x.c)}${x.e&&x.e.d?' ('+x.e.d+')':''}`).join('\n'));
+  if(S.tricks.length)L.push('Gespeelde slagen (de uitkomende hand staat eerst):\n'+S.tricks.map((t,i)=>`${i+1}. ${t.cards.map(p=>nm(p.seat)+' '+cs(p.card)).join(', ')} → gewonnen door ${nm(t.winner)}`).join('\n'));
+  if(S.trick.length)L.push('Lopende slag: '+S.trick.map(p=>nm(p.seat)+' '+cs(p.card)).join(', '));
+  L.push(`Stand: leider ${S.ns} slagen, verdediging ${S.ew} slagen.`);
+  if(!S.done)L.push(`Nog in de hand van Zuid: ${hs(S.hands[S.me])}`);
+  return L.join('\n');
+}
 function sit(all){
+  if(S.def)return sitDef(all);
   const c=S.contract,L=[];
   L.push(`Contract: ${c.level}${STR[c.strain]}, gespeeld door Zuid; ${S.vul?'NZ kwetsbaar':'NZ niet kwetsbaar'}. Nodig: ${6+c.level} slagen.`);
   L.push(`Noord (dummy), oorspronkelijke hand: ${hs(S.orig[0])}`);
@@ -3741,7 +3769,7 @@ function runSim(show){
 function coach(title,task,all,tier,extra){
   if(!sample)return;
   const {p}=feedItem(title,'Coach denkt na…');
-  const prompt=S.phase==='bid'?`${COACH_BID}\n\n${bidSit(all)}\n\nOpdracht: ${task}`:`${COACH}\n\n${sit(all)}${extra?'\n\n'+extra:''}\n\nOpdracht: ${task}`;
+  const prompt=S.phase==='bid'?`${COACH_BID}\n\n${bidSit(all)}\n\nOpdracht: ${task}`:`${S.def?COACH_DEF:COACH}\n\n${sit(all)}${extra?'\n\n'+extra:''}\n\nOpdracht: ${task}`;
   return sample(prompt,{modelTier:tier,cache:false,onText:({text})=>{p.textContent=text}})
     .then(r=>{p.textContent=r.text})
     .catch(e=>{
@@ -3781,10 +3809,10 @@ function ruleBidReview(){
   const L=[bidCompare()];
   L.push('\nDe bieding met de betekenis van elk bod:\n'+(st.calls.length?st.calls.filter(x=>x.c!==PASS||x.seat%2===0).map(x=>`${SEAT[x.seat]} ${callTxt(x.c)}${x.e&&x.e.d?': '+x.e.d:''}${x.e&&x.e.gen?' (algemene regel)':''}`).join('\n'):'nog niets geboden'));
   if(over)L.push(fc?`\nEindcontract: ${ctxt(fc)} door ${SEAT[fc.decl]}.`:'\nRondgepast.');
-  if(over&&S.dd&&(S.showAll||!fc||fc.decl%2===1)){
+  if(over&&S.dd&&(S.showAll||!fc)){
     const t=[4,0,1,2,3];L.push('Double dummy voor Noord-Zuid: '+t.map(s=>`${STR[s]} ${S.dd[s]}`).join(', ')+'.');
     if(fc&&fc.decl%2===0)L.push(`In ${ctxt(fc)} waren ${S.dd[fc.strain]} slagen te halen; nodig ${6+fc.level}.`);
-  }else if(over&&fc&&fc.decl%2===0)L.push('Wat erin zat zie je na het afspelen.');
+  }else if(over&&fc)L.push('Wat erin zat zie je na het afspelen.');
   feedItem(over?'Bespreking van de bieding':'De bieding tot nu toe',L.join('\n'));
 }
 const cleanAnalyse=t=>t.split('\n').slice(1).join('\n').replace(/ \(?berekend door het programma[^)]*\)?/g,'');
@@ -3829,6 +3857,8 @@ function ddWalk1(upto,onDone,abort){
         const e={n:c.k+1,seat:p.seat,card:p.card,from:c.T,to:T};
         if(T<c.T){const h=c.hands[p.seat],ls=cur.length?suit(cur[0].card):-1,f=h.filter(x=>suit(x)===ls),lg=(f.length?f:h).filter(x=>x!==p.card);
           e.best=lg.filter(x=>mk([...cur,{seat:p.seat,card:x}],c.T-c.nsDone)).map(cs)}
+        else if(S.def){const h=c.hands[p.seat],ls=cur.length?suit(cur[0].card):-1,f=h.filter(x=>suit(x)===ls),lg=(f.length?f:h).filter(x=>x!==p.card);
+          e.best=lg.filter(x=>!mk([...cur,{seat:p.seat,card:x}],c.T+1-c.nsDone)).map(cs)}
         c.ev.push(e);c.T=T;
       }
       c.hands[p.seat]=c.hands[p.seat].filter(x=>x!==p.card);cur.push(p);
@@ -3839,13 +3869,59 @@ function ddWalk1(upto,onDone,abort){
   };
   step();
 }
+// tip en kansen bij het tegenspelen: in hoeveel verdelingen die bij de bieding passen kost een kaart geen slag?
+function defTip(kansen){
+  const T=kansen?'Kansen per kaart':'Tip',zeg=t=>{feedItem(T,t)};
+  if(S.done){zeg('Het spel is klaar; kies "Nabespreking".');return null}
+  if(S.turn!==S.me||S.trick.length>=4){zeg('Wacht tot Zuid aan de beurt is.');return null}
+  if(!S.tricks.length&&!S.trick.length){ // uitkomst: de dummy is nog niet te zien, dus alleen de uitkomstregels
+    const u=uitkomstUitleg(S.orig[S.me],openingLead(S.me));
+    zeg(`${kansen?'Kansen kunnen pas als de dummy open ligt. ':''}Uitkomst volgens de afspraken: ${cs(u.card)}. Kleur: ${u.kleur}. Kaart: ${u.kaart}.`);return null}
+  const lg=legal(S.me);if(lg.length===1){zeg(`Je hebt geen keuze: ${cs(lg[0])}.`);return null}
+  if(candidates(S.me).length===1){zeg('Je kaarten zijn hier gelijkwaardig; speel de laagste.');return null}
+  const it=feedItem(T,'Verdelingen doorrekenen…'),key=posKey(),me=S.me;
+  return denk(me,60,S.tricks.length<3?6000:3000).then(r=>{
+    it.li.remove();
+    if(!r||posKey()!==key){zeg(posKey()!==key?'Gestopt: de stand is intussen veranderd.':'Het rekenen duurde te lang; probeer het een slag later.');return}
+    const pct=r.goed.map(x=>Math.round(100*x/r.n)),i=r.score.indexOf(Math.max(...r.score)),rij=r.cand.map((c,k)=>({card:c,pct:pct[k],sc:r.score[k]})).sort((a,b)=>b.sc-a.sc);
+    const over=14-(6+S.contract.level)-S.ew,nog=over>0?`Jullie hebben nog ${over} slag${over===1?'':'en'} nodig om ${ctxt(S.contract)} down te spelen.`:`${ctxt(S.contract)} is al down.`;
+    const grof=r.n<15?` Let op: zo vroeg in het spel lukten maar ${r.n} verdeling${r.n===1?'':'en'}, dus dit is een ruwe schatting.`:'';
+    if(!kansen){
+      const eq=rij.filter(x=>x.sc>=rij[0].sc*.98).map(x=>cs(x.card)),alt=rij.find(x=>x.sc<rij[0].sc*.98);
+      zeg(`Beste kaart volgens ${r.n} verdelingen die bij de bieding passen: ${eq.join(' of ')} (kost in ${pct[i]}% geen slag).${alt?` Ter vergelijking: ${cs(alt.card)} ${alt.pct}%.`:''}${grof}\n${nog}`);return}
+    const m={};for(const c of legal(me)){const e=r.cand.filter(x=>suit(x)===suit(c)&&x>=c).sort((a,b)=>a-b)[0];m[c]=pct[r.cand.indexOf(e)]}
+    shownSim={key,m,top:pct[i]};render();
+    const li=feedItem(T,`In hoeveel van de ${r.n} verdelingen kost deze kaart geen slag:`),g=document.createElement('div');g.className='sim';
+    for(const x of rij){const a=document.createElement('span'),bar=document.createElement('span'),b=document.createElement('i'),c=document.createElement('span');
+      a.textContent=cs(x.card);bar.append(b);b.style.width=Math.max(2,x.pct)+'%';c.textContent=x.pct+'%';if(x.sc>=rij[0].sc*.98){a.className='best';c.className='best'}g.append(a,bar,c)}
+    const sm=document.createElement('small');sm.textContent='Verdelingen van partner en leider die bij de bieding en de gespeelde kaarten passen, double dummy doorgerekend. Gelijkwaardige kaarten staan er één keer in. Een slag die over het contract beslist telt zwaarder bij de beste keuze.'+grof;li.li.append(g,sm);
+  });
+}
 function evTxt(e){
+  if(S.def){
+    const n=Math.abs(e.to-e.from),sl=n===1?'een slag':n+' slagen',w=`Slag ${e.n}: ${nm(e.seat)} ${cs(e.card)}`;
+    return `${w} ${isNS(e.seat)?'van de leider verloor':'gaf'} ${sl}${isNS(e.seat)?'':' weg'}${e.best&&e.best.length?`; beter was ${e.best.slice(0,4).join(' of ')}`:''}.`;
+  }
   const who=`${SEAT[e.seat]} ${cs(e.card)}`;
   if(e.to<e.from){const n=e.from-e.to;return `Slag ${e.n}: ${who} kostte double dummy ${n===1?'een slag':n+' slagen'}${e.best&&e.best.length?`; beter was ${e.best.slice(0,4).join(' of ')}`:''}.`}
   const n=e.to-e.from;return `Slag ${e.n}: ${who} van de verdediging gaf ${n===1?'een slag':n+' slagen'} cadeau.`;
 }
 function rulePlayReview(){
   const need=6+S.contract.level;
+  if(S.def){
+    if(!S.done){feedItem('Tussenstand',`${nm(2)} heeft ${S.ns} van de ${need} slagen die nodig zijn; jullie hebben er ${S.ew}. Met ${14-need} slagen voor jullie gaat ${ctxt(S.contract)} down.`);return}
+    const it=feedItem('Nabespreking','Elke kaart wordt double dummy nagerekend…');let ok=false;
+    return ddWalk(13,c=>{
+      ok=true;
+      const L=[`Met alle kaarten open kon ${nm(2)} vóór de uitkomst ${c.T0} slagen halen in ${ctxt(S.contract)} (nodig ${need}). Het werden er ${S.ns}.`];
+      const jij=c.ev.filter(e=>e.seat===S.me),n=c.ev.filter(e=>e.seat===(S.me+2)%4),ld=c.ev.filter(e=>isNS(e.seat));
+      L.push(jij.length?'\nWaar jij een slag weggaf:\n'+jij.map(evTxt).join('\n'):'\nJij hebt geen enkele slag weggegeven.');
+      if(n.length)L.push('\nWaar Noord een slag weggaf:\n'+n.map(evTxt).join('\n'));
+      if(ld.length)L.push('\nWaar de leider een slag verloor:\n'+ld.map(evTxt).join('\n'));
+      L.push('\nLet op: double dummy kent alle kaarten. Een weggegeven slag was met wat je kon zien soms niet te vermijden.');
+      it.p.textContent=L.join('\n');
+    }).then(()=>{if(!ok)it.li.remove()});
+  }
   if(!S.done){
     feedItem('Tussenstand',`${S.ns} slagen voor Noord-Zuid na ${S.tricks.length} slag${S.tricks.length===1?'':'en'}; nodig ${need}.\n\nTelling van de resterende kaarten:\n`+rulePlanTxt());
     return;
@@ -3863,7 +3939,7 @@ function rulePlayReview(){
     it.p.textContent=L.join('\n');
   }).then(()=>{if(!ok)it.li.remove()});
 }
-function clearFeed(){$('feed').innerHTML='';stopSim();busy.clear();showBusy()}
+function clearFeed(){$('feed').innerHTML='';stopSim();if(dkStop)dkStop();busy.clear();showBusy()}
 // een coachknop staat op slot zolang zijn eigen berekening loopt
 const busy=new Map();
 function showBusy(){document.querySelectorAll('.ask [data-act]').forEach(b=>{b.disabled=busy.has(b.dataset.act)})}
@@ -3880,7 +3956,9 @@ function schedule(){
   if(!S||S.done)return;
   const sp=SPD[prefs.spd]||SPD.norm;
   if(S.trick.length===4){setTimeout(()=>{if(my===token)finishTrick()},sp.clr);return}
-  if(S.turn===1||S.turn===3)setTimeout(()=>{if(my===token)play(S.turn,ai(S.turn))},sp.ai);
+  const q=S.turn;if(mens(q))return;
+  if(q%2===0&&S.tricks.length<DENK_VAN&&legal(q).length>1)setTimeout(()=>{if(my===token)denk(q,24,1800).then(r=>{if(my===token)play(q,kiesUit(q,r))})},sp.ai/2);
+  else setTimeout(()=>{if(my===token)play(q,ai(q))},sp.ai);
 }
 
 /* ---------- verdediging ---------- */
@@ -3892,6 +3970,7 @@ function laterCard(cs){const n=cs.length;if(n<=2)return cs[0];if(rank(cs[0])>=8&
 
 function ai(seat){
   const lg=legal(seat);if(lg.length===1)return lg[0];
+  if(seat%2===0)return kiesUit(seat,denkNu(seat,30,600)); // computer als leider
   const c=S.trick.length?follow(seat,lg):lead(seat);
   return S.tricks.length>=DENK_VAN?think(seat,c):c;
 }
@@ -3962,7 +4041,10 @@ function openingLeadFrom(h,seat=3,info=null){
 function leadWhy(){ // geeft {card,kleur,kaart} of null
   const first=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];
   if(!first||first.seat!==3)return null;
-  const info={},h=S.orig[3];openingLeadFrom(h,3,info);
+  return uitkomstUitleg(S.orig[3],first.card);
+}
+function uitkomstUitleg(h,card){
+  const first={card},info={};openingLeadFrom(h,3,info);
   if(info.card!==first.card)return {card:first.card,kleur:'',kaart:''};
   const cs=bySuit(h,suit(first.card)),r=cs.map(rank),n=cs.length;
   const pos=(info.why||[]).filter(x=>!/tegenpartij geboden/.test(x)),neg=(info.why||[]).filter(x=>/tegenpartij geboden/.test(x));
@@ -3992,32 +4074,95 @@ function leadViewHTML(){
 const DENK_VAN=5,DENK_N=30,DENK_MS=600;
 function think(seat,vast){
   const cand=candidates(seat);if(cand.length<2)return vast;
-  const p=partner(seat),tr=trump(),np=S.hands[p].length,nz=S.hands[2].length,left=13-S.tricks.length;
-  // alleen de verzameling onbekende kaarten; gesorteerd, zodat niet te zien is wie wat heeft
-  const unk=[...S.hands[p],...S.hands[2]].sort((a,b)=>a-b);
-  const v=voids(),pl={[p]:[],2:[]};for(const t of [...S.tricks.map(t=>t.cards),S.trick])for(const x of t)if(pl[x.seat])pl[x.seat].push(x.card);
-  const K=S.auction?auctionState(S.auction.dealer,S.auction.calls).K:null;
-  const past=(q,h)=>{if(!K)return true;const all=[...h,...pl[q]],k=K[q],hp=hcp(all),L=lens(all);return hp>=k.min-2&&hp<=k.max+1&&L.every((n,s)=>n>=(k.len[s]||0))};
-  const vastP=unk.filter(c=>v[2].has(suit(c))),vastZ=unk.filter(c=>v[p].has(suit(c))&&!v[2].has(suit(c))),vrij=unk.filter(c=>!v[2].has(suit(c))&&!v[p].has(suit(c)));
-  if(vastP.length>np||vastZ.length>nz)return vast;
-  const rnd=rng((S.seed||1)*7919+S.tricks.length*131+seat),tot=cand.map(()=>0),t0=performance.now();
+  const tr=trump(),left=13-S.tricks.length;
+  const trek=verdeler(seat);if(!trek)return vast;
+  const tot=cand.map(()=>0),t0=performance.now();
   for(let n=0;n<DENK_N&&(n<8||performance.now()-t0<DENK_MS);n++){
-    let P,Z;
-    for(let t=0;t<60;t++){
-      for(let i=vrij.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[vrij[i],vrij[j]]=[vrij[j],vrij[i]]}
-      P=vastP.concat(vrij.slice(0,np-vastP.length));Z=vastZ.concat(vrij.slice(np-vastP.length));
-      if(past(p,P)&&past(2,Z))break;
-    }
-    const H=[S.hands[0],[],Z,[]];H[seat]=S.hands[seat];H[p]=P;
+    const H=trek();
     const mk=ddSolver(H,tr);
     cand.forEach((c,i)=>{let k=0;while(k<left&&mk([...S.trick,{seat,card:c}],k+1))k++;tot[i]+=k});
   }
+  return kiesKaart(seat,cand,tot.map(x=>-x),vast);
+}
+// hoogste score wint; bij gelijke stand beslist de vaste regel
+function kiesKaart(seat,cand,score,vast){
   // candidates() voegt gelijkwaardige kaarten samen onder de hoogste; eigen(c) = de kaart waaronder c valt
   const eigen=c=>cand.filter(x=>suit(x)===suit(c)&&x>=c).sort((a,b)=>a-b)[0];
-  const min=Math.min(...tot);if(tot[cand.indexOf(eigen(vast))]===min)return vast; // bij gelijke stand beslist de vaste regel
-  const best=cand[tot.indexOf(min)];if(!S.trick.length)return best;
+  const max=Math.max(...score);if(score[cand.indexOf(eigen(vast))]===max)return vast;
+  const best=cand[score.indexOf(max)];if(!S.trick.length)return best;
   return Math.min(...legal(seat).filter(c=>eigen(c)===best)); // bijspelen en weggooien: de laagste van gelijkwaardige kaarten
 }
+// trekt telkens een verdeling van de kaarten die deze speler niet ziet, passend bij de bieding en bij wie een kleur niet meer heeft
+function verdeler(seat){
+  const [p,q]=seat%2?[partner(seat),2]:[1,3],np=S.hands[p].length,nq=S.hands[q].length; // verdediger: partner en leider; leider: beide verdedigers
+  const unk=[...S.hands[p],...S.hands[q]].sort((a,b)=>a-b); // gesorteerd, zodat niet te zien is wie wat heeft
+  const v=voids(),pl={[p]:[],[q]:[]};for(const t of [...S.tricks.map(t=>t.cards),S.trick])for(const x of t)if(pl[x.seat])pl[x.seat].push(x.card);
+  const K=S.auction?auctionState(S.auction.dealer,S.auction.calls).K:null;
+  const past=(x,h)=>{if(!K)return true;const all=[...h,...pl[x]],k=K[x],hp=hcp(all),L=lens(all);return hp>=k.min-2&&hp<=k.max+1&&L.every((n,s)=>n>=(k.len[s]||0))};
+  const first=S.tricks.length?S.tricks[0].cards[0]:S.trick[0],uitk=q===3&&first&&first.seat===3; // de leider let ook op de uitkomst
+  const vastP=unk.filter(c=>v[q].has(suit(c))),vastQ=unk.filter(c=>v[p].has(suit(c))&&!v[q].has(suit(c))),vrij=unk.filter(c=>!v[q].has(suit(c))&&!v[p].has(suit(c)));
+  if(vastP.length>np||vastQ.length>nq)return null;
+  const rnd=rng((S.seed||1)*7919+S.tricks.length*131+seat);
+  return ()=>{
+    let P,Q;
+    for(let t=0;t<60;t++){
+      for(let i=vrij.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[vrij[i],vrij[j]]=[vrij[j],vrij[i]]}
+      P=vastP.concat(vrij.slice(0,np-vastP.length));Q=vastQ.concat(vrij.slice(np-vastP.length));
+      if(past(p,P)&&past(q,Q)&&(!uitk||t>=30||openingLeadFrom([...Q,...pl[3]])===first.card))break;
+    }
+    const H=S.hands.map(h=>[...h]);H[p]=P;H[q]=Q;return H;
+  };
+}
+/* ---------- computer als leider, en de tip bij het tegenspelen ---------- */
+// welke kaarten kosten in deze verdeling geen slag? T = slagen die de leider vanaf hier nog haalt
+function goedeKaarten(mk,trick,cand,seat,left){
+  let lo=0,hi=left;while(lo<hi){const m=(lo+hi+1)>>1;if(mk(trick,m,seat))lo=m;else hi=m-1}
+  return {T:lo,ok:cand.map(c=>seat%2?lo===left||!mk([...trick,{seat,card:c}],lo+1):lo===0||mk([...trick,{seat,card:c}],lo))};
+}
+function denkTel(seat,cand){ // telt per kaart in hoeveel verdelingen hij goed is; een slag die over het contract beslist weegt 3x
+  const need=6+S.contract.level-S.ns,r={seat,cand,score:cand.map(()=>0),goed:cand.map(()=>0),n:0};
+  r.add=x=>{const w=x.T===(seat%2?need-1:need)?3:1;x.ok.forEach((v,i)=>{if(v){r.score[i]+=w;r.goed[i]++}});r.n++};
+  return r;
+}
+function denkNu(seat,n,ms){ // meteen rekenen: snel genoeg vanaf slag 6
+  const cand=candidates(seat),trek=cand.length>1?verdeler(seat):null;if(!trek)return null;
+  const r=denkTel(seat,cand),t0=performance.now(),tr=trump(),left=13-S.tricks.length;
+  for(let k=0;k<n&&(k<4||performance.now()-t0<ms);k++)r.add(goedeKaarten(ddSolver(trek(),tr),S.trick,cand,seat,left));
+  return r;
+}
+let dkPool=null,dkStop=null;
+function dkWorkers(){
+  if(dkPool)return dkPool;
+  try{
+    const src=`const DDF=${JSON.stringify(DDF)};${ddSolver.toString()};${goedeKaarten.toString()};
+onmessage=e=>{const d=e.data;postMessage(goedeKaarten(ddSolver(d.H,d.tr),d.trick,d.cand,d.seat,d.left))};`;
+    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));
+    dkPool=[];for(let k=0;k<n;k++)dkPool.push(new Worker(url));URL.revokeObjectURL(url);
+  }catch(e){dkPool=null}
+  return dkPool;
+}
+// rekenen op de achtergrond (slag 1-5 is zwaar): hoogstens ms milliseconden; is er dan nog niets, dan nog 1,2 seconde
+function denk(seat,n,ms){
+  if(dkStop)dkStop();
+  const cand=candidates(seat),trek=cand.length>1?verdeler(seat):null;if(!trek)return Promise.resolve(null);
+  const ws=dkWorkers();if(!ws)return Promise.resolve(S.tricks.length>=4?denkNu(seat,n,ms):null);
+  const r=denkTel(seat,cand),tr=trump(),left=13-S.tricks.length,trick=S.trick.map(x=>({...x}));
+  return new Promise(res=>{
+    let bezig=0,uit=0,klaar=false,tm=0;
+    const stop=()=>{if(klaar)return;klaar=true;clearTimeout(tm);dkStop=null;if(bezig){ws.forEach(w=>w.terminate());if(dkPool===ws)dkPool=null}res(r.n?r:null)};
+    dkStop=stop;
+    const voer=w=>{if(klaar)return;if(uit>=n){if(!bezig)stop();return}uit++;bezig++;w.postMessage({H:trek(),tr,trick,cand,seat,left})};
+    let laat=false;tm=setTimeout(()=>{if(r.n)return stop();laat=true;tm=setTimeout(stop,1200)},ms);
+    ws.forEach(w=>{w.onmessage=e=>{if(klaar)return;bezig--;r.add(e.data);if(laat)return stop();voer(w)};w.onerror=ev=>{ev.preventDefault&&ev.preventDefault();stop()};voer(w)});
+  });
+}
+// vaste keuze van de leider als het rekenen niets oplevert of kaarten gelijk zijn: de langste gezamenlijke kleur van boven af
+function leiderVast(seat){
+  const lg=legal(seat);if(S.trick.length)return follow(seat,lg);
+  const tr=trump(),w=c=>S.hands[0].concat(S.hands[2]).filter(x=>suit(x)===suit(c)).length*20+rank(c)+(suit(c)===tr?25:0);
+  return [...lg].sort((a,b)=>w(b)-w(a))[0];
+}
+const kiesUit=(seat,r)=>{const v=leiderVast(seat);return r?kiesKaart(seat,r.cand,r.score,v):v};
 function lead(seat){
   if(!S.tricks.length)return openingLead(seat);
   const h=S.hands[seat],tr=trump(),nt=tr<0,D=S.hands[0],p=partner(seat);
@@ -4202,13 +4347,14 @@ function handHTML(seat){
 function staticHand(h){let prev=-1;return `<div class="hand">${h.map(c=>{const g=prev!==-1&&suit(c)!==prev?' gap':'';prev=suit(c);return cardHTML(c,{cls:g})}).join('')}</div>`}
 function sideHTML(seat){
   const h=S.done?S.orig[seat]:S.hands[seat];
-  if(S.showAll||S.done)return `<div class="rows">${DISP.map(s=>{const cs=bySuit(h,s);return `<div><b class="${red(s)?'red':''}">${SU[s]}</b>${cs.length?cs.map(c=>RK[rank(c)]).join(' '):'–'}</div>`}).join('')}</div>`;
+  if(S.showAll||S.done||(S.def&&seat===0&&(S.tricks.length||S.trick.length)))return `<div class="rows">${DISP.map(s=>{const cs=bySuit(h,s);return `<div><b class="${red(s)?'red':''}">${SU[s]}</b>${cs.length?cs.map(c=>RK[rank(c)]).join(' '):'–'}</div>`}).join('')}</div>`;
   return `<div class="card back mini"><span>${h.length}</span></div>`;
 }
-function label(seat,extra){return `<div class="lab${!S.done&&S.turn===seat&&S.trick.length<4?' on':''}">${SEAT[seat]}${extra}</div>`}
+function label(seat,extra){return `<div class="lab${!S.done&&S.turn===seat&&S.trick.length<4?' on':''}">${nm(seat)}${extra}</div>`}
 function status(){
   if(S.done)return '';
-  if(S.trick.length===4){const w=trickWinner(S.trick,trump());return `Slag voor ${isNS(w.seat)?'Noord-Zuid':'Oost-West'} (${SEAT[w.seat]})`}
+  if(S.trick.length===4){const w=trickWinner(S.trick,trump());return `Slag voor ${partij(isNS(w.seat))} (${nm(w.seat)})`}
+  if(S.def)return mens(S.turn)?(S.tricks.length||S.trick.length?'Speel een kaart van Zuid':'Jij komt uit: speel een kaart van Zuid'):`${nm(S.turn)} ${S.tricks.length||S.trick.length?(S.turn===0?'(dummy) speelt':'speelt'):'komt uit'}…`;
   if(S.turn===1||S.turn===3)return `${SEAT[S.turn]} ${S.tricks.length||S.trick.length?'speelt':'komt uit'}…`;
   return S.turn===0?'Speel een kaart van Noord (dummy)':'Speel een kaart van Zuid';
 }
@@ -4245,7 +4391,7 @@ function tileBoxHTML(st){
   return `<div class="tbox" role="group" aria-label="Biedkast">${out.join('')}</div>`;
 }
 function renderBid(){
-  const st=bidSt(),over=auctionOver(st),turn=over?-1:toAct(st),fcb=over?finalContract(st):null,all=S.showAll||(over&&(!fcb||fcb.decl%2===1));
+  const st=bidSt(),over=auctionOver(st),turn=over?-1:toAct(st),fcb=over?finalContract(st):null,all=S.showAll||(over&&!fcb);
   const lab=(seat,x)=>`<div class="lab${turn===seat?' on':''}">${SEAT[seat]}${x}</div>`;
   const tf=prefs.lay==='tafel',ts=seat=>tf?seatTiles(st,seat,over):'';
   const hide=!all; // tijdens het bieden geen gesloten kaarten van de anderen, meer ruimte voor de biedkast
@@ -4259,7 +4405,7 @@ function renderBid(){
     if(!fc)tail=`<div class="result"><b>Rondgepast</b><div>Niemand opende. Probeer een nieuw spel.</div><div class="btns"><button data-act="restart">Opnieuw bieden</button><button data-act="new" class="pri">Nieuw spel</button></div></div>`;
     else{
       const ns=fc.decl%2===0;
-      tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):'Oost-West spelen dit contract. Verdedigen kan hier nog niet.'}</div><div class="btns">${ns?'<button data-act="playbid" class="pri">Speel af</button>':''}<button data-act="bidreview">Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new"${ns?'':' class="pri"'}>Nieuw spel</button></div></div>`;
+      tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):`${SEAT[fc.decl]} is leider. Jij verdedigt als Zuid, met Noord als partner.`}</div><div class="btns"><button data-act="playbid" class="pri">${ns?'Speel af':'Speel tegen'}</button><button data-act="bidreview">Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new">Nieuw spel</button></div></div>`;
     }
   }
   $('trick').innerHTML=tf?(over?tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:tileBoxHTML(st));
@@ -4281,36 +4427,44 @@ function render(){
   {const bid=S.phase==='bid',tb=document.querySelector('button[data-act=tip]'),rb=document.querySelector('.ask button[data-act=review]');
    if(tb)tb.textContent=bid?'Tip voor dit bod':'Tip voor deze kaart';
    if(rb)rb.textContent=bid?'Bespreek bieding':'Nabespreking';
+   {const sb=document.querySelector('.ask button[data-act=sim]');if(sb)sb.textContent=S.def?'Kansen per kaart':'Kansen (100 verdelingen)'}
    $('q').placeholder=bid?'Vraag iets over de bieding…':'Vraag iets over het afspel…';
-   $('coachMsg').textContent=!sample?ruleNote:bid?'Biedcoach: ziet alleen jouw hand en de bieding.':'Speelcoach: ziet alleen wat jij als leider ziet, tot de nabespreking.'}
+   $('coachMsg').textContent=!sample?ruleNote:bid?'Biedcoach: ziet alleen jouw hand en de bieding.':S.def?'Speelcoach: ziet alleen wat jij als verdediger ziet, tot de nabespreking.':'Speelcoach: ziet alleen wat jij als leider ziet, tot de nabespreking.'}
   document.querySelectorAll('[data-act=mode]').forEach(b=>{const on=b.dataset.m===(prefs.mode||'bid');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   if(S.phase==='bid'){$('bLead').hidden=true;renderBid();return}
-  {const f=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];$('bLead').hidden=!(f&&f.seat===3)}
+  {const f=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];$('bLead').hidden=S.def||!(f&&f.seat===3)}
   const tr=trump(),c=S.contract;
+  if(S.def){
+    const N=(S.me+2)%4,dz=S.tricks.length||S.trick.length||S.done;
+    $('sN').innerHTML=label(N,` · partner${S.showAll||S.done?' · '+hcp(S.orig[N])+' HP':''}`)+(S.showAll||S.done?staticHand(sortHand(S.done?S.orig[N]:S.hands[N])):backs(S.hands[N].length));
+    $('sS').innerHTML=handHTML(S.me)+label(S.me,` · jij · ${hcp(S.orig[S.me])} HP`);
+    for(const i of [0,2])$(echt(i)===3?'sW':'sE').innerHTML=label(i,i?` · leider${S.showAll||S.done?' · '+hcp(S.orig[2])+' HP':''}`:` · dummy${dz||S.showAll?' · '+hcp(S.orig[0])+' HP':''}`)+sideHTML(i);
+  }else{
   $('sN').innerHTML=label(0,` · dummy · ${hcp(S.orig[0])} HP`)+handHTML(0);
   $('sS').innerHTML=handHTML(2)+label(2,` · leider · ${hcp(S.orig[2])} HP`);
   $('sW').innerHTML=label(3,'')+sideHTML(3);
   $('sE').innerHTML=label(1,'')+sideHTML(1);
+  }
   if(S.done){
-    const need=6+c.level,d=S.ns-need,sc=score(c,S.ns,S.vul);
+    const need=6+c.level,d=S.ns-need,sc=score(c,S.ns,S.def?false:S.vul);
     const head=d>=0?`${ctxt(c)} ${d?'+'+d:'precies'} gemaakt`:`${ctxt(c)} ${d} down`;
-    $('trick').innerHTML=`<div class="result"><b>${head}</b><div>${S.ns} slagen voor Noord-Zuid</div><div class="pts">${sc>=0?'NZ +'+sc:'OW +'+(-sc)}</div><div class="btns"><button data-act="restart">Opnieuw spelen</button><button data-act="new" class="pri">Nieuw spel</button></div></div>`;
+    $('trick').innerHTML=`<div class="result"><b>${head}</b><div>${S.ns} slagen voor ${partij(true)}</div><div class="pts">${(sc>=0)!==!!S.def?'NZ':'OW'} +${Math.abs(sc)}</div><div class="btns"><button data-act="restart">Opnieuw spelen</button><button data-act="new" class="pri">Nieuw spel</button></div></div>`;
   }else{
     const pos=['n','e','s','w'],w=S.trick.length===4?trickWinner(S.trick,tr).seat:-1;
-    $('trick').innerHTML=`<div class="trick">${S.trick.map(p=>`<div class="slot ${pos[p.seat]}${p.seat===w?' win':''}">${cardHTML(p.card)}</div>`).join('')}</div>`;
+    $('trick').innerHTML=`<div class="trick">${S.trick.map(p=>`<div class="slot ${pos[echt(p.seat)]}${p.seat===w?' win':''}">${cardHTML(p.card)}</div>`).join('')}</div>`;
   }
   $('status').textContent=status();
   $('ctr').innerHTML=`${c.level}<span class="${red(c.strain)?'r':''}">${STR[c.strain]}</span>${c.dbl===2?'XX':c.dbl===1?'X':''}`;
-  $('ctd').textContent=`door Zuid · spel ${S.seed??'eigen'}${S.vul?' · kwetsbaar':''}`;
+  $('ctd').textContent=`door ${nm(2)} · spel ${S.seed??'eigen'}${S.vul?S.def?' · NZ kwetsbaar':' · kwetsbaar':''}`;
   $('owb').textContent=S.auction?'Bieding: '+auctionLine(S.auction):'Bieding OW: '+owBidLine();
-  $('tns').textContent=S.ns;$('tew').textContent=S.ew;
+  $('tns').textContent=S.def?S.ew:S.ns;$('tew').textContent=S.def?S.ns:S.ew;
   const need=6+c.level;
-  $('needl').textContent=S.done?`Nodig waren ${need} slagen.`:`Nodig: ${need} slagen · nog ${13-S.tricks.length} te spelen`;
+  $('needl').textContent=S.def?(S.done?`${nm(2)} had ${need} slagen nodig.`:`${nm(2)} heeft ${need} slagen nodig; met ${14-need} slagen voor jullie gaat het down · nog ${13-S.tricks.length} te spelen`):S.done?`Nodig waren ${need} slagen.`:`Nodig: ${need} slagen · nog ${13-S.tricks.length} te spelen`;
   $('bUndo').disabled=!hist.length;
-  $('bShow').textContent=S.showAll?'Verberg kaarten O/W':'Toon alle kaarten';
+  $('bShow').textContent=S.showAll?(S.def?'Verberg andere handen':'Verberg kaarten O/W'):'Toon alle kaarten';
   $('lvl').value=c.level;$('str').value=c.strain;$('vul').checked=S.vul;
   if(document.activeElement!==$('seed'))$('seed').value=S.seed??'';
-  $('log').innerHTML=S.tricks.map(t=>`<li>${t.cards.map(p=>`<span class="${p.seat===t.winner?'w':''}">${SL[p.seat]} <span class="${red(suit(p.card))?'rd':''}">${SU[suit(p.card)]}</span>${RK[rank(p.card)]}</span>`).join(' · ')}</li>`).join('');
+  $('log').innerHTML=S.tricks.map(t=>`<li>${t.cards.map(p=>`<span class="${p.seat===t.winner?'w':''}">${nl(p.seat)} <span class="${red(suit(p.card))?'rd':''}">${SU[suit(p.card)]}</span>${RK[rank(p.card)]}</span>`).join(' · ')}</li>`).join('');
   $('log').scrollTop=1e6;
 }
 
@@ -4380,24 +4534,25 @@ document.addEventListener('click',e=>{
   const cb=e.target.closest('button[data-c]');
   if(cb&&S&&!S.done){
     const c=+cb.dataset.c,seat=S.turn;
-    if((seat===0||seat===2)&&S.trick.length<4&&legal(seat).includes(c)){hist.push(JSON.stringify(S));play(seat,c)}
+    if(mens(seat)&&S.trick.length<4&&legal(seat).includes(c)){hist.push(JSON.stringify(S));play(seat,c)}
     return;
   }
   const bb=e.target.closest('[data-bid]');
   if(bb&&S&&S.phase==='bid'){southCall(+bb.dataset.bid);return}
   const ci=e.target.closest('[data-ci]');
-  if(ci&&S){const st=S.auction?bidSt():null;if(st){const x=st.calls[+ci.dataset.ci];$('status').textContent=`${SEAT[x.seat]} ${callTxt(x.c)}: ${x.e&&x.e.d?x.e.d:'geen uitleg'}${x.e&&x.e.gen?' (algemene regel van de biedcomputer)':''}`}return}
+  if(ci&&S){const st=S.auction?bidSt():null;if(st){const x=st.calls[+ci.dataset.ci];$('status').textContent=`${nm(x.seat)} ${callTxt(x.c)}: ${x.e&&x.e.d?x.e.d:'geen uitleg'}${x.e&&x.e.gen?' (algemene regel van de biedcomputer)':''}`}return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;if(busy.has(a))return;
   if(['tip','review','bidreview','ask','sim'].includes(a))setTimeout(showFeed,0);
+  if(S&&S.def&&(a==='tip'||a==='sim'||(a==='review'&&!sample))){lock(a,a==='review'?rulePlayReview():defTip(a==='sim'));return}
   if(a==='mode'){prefs.mode=b.dataset.m;savePrefs();newGame(S&&S.seed?S.seed:null,S&&!S.seed?S.orig.map(x=>[...x]):null);return}
   if(a==='hint'){const st=bidSt(),o=chooseCall(st,2,S.orig[2]);$('status').textContent=`Biedcomputer: ${callTxt(o.c)}${o.d?' — '+o.d:''}`;return}
   if(a==='playbid'){playBid();return}
   if(!sample&&S&&S.phase==='bid'&&(a==='bidreview'||a==='review')){ruleBidReview();return}
   if(!sample&&S&&S.phase==='bid'&&a==='tip'){ruleBidTip();return}
   if(a==='bidreview'||(a==='review'&&S&&S.phase==='bid'&&auctionOver(bidSt()))){
-    const fc=finalContract(bidSt()),open=S.showAll||!fc||fc.decl%2===1; // NZ moet nog spelen: coach ziet alleen wat Zuid ziet
-    lock(a,coach('Bespreking van de bieding',open?'De bieding is klaar en je ziet alle vier de handen. Bespreek de bieding van Zuid (de speler) volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en wat was het beste eindcontract voor Noord-Zuid. Gebruik de double-dummy-uitkomst als die erbij staat. Hoogstens 180 woorden.':'De bieding is klaar, maar Noord-Zuid moeten het spel nog spelen. Je ziet daarom alleen de hand van Zuid en de bieding met de uitleg; verklap niets over de andere handen. Bespreek de bieding van Zuid volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en of het eindcontract logisch is gezien wat Zuid weet. Hoogstens 180 woorden.',open,'complex'));showFeed();return}
+    const fc=finalContract(bidSt()),open=S.showAll||!fc; // het spel moet nog gespeeld worden: coach ziet alleen wat Zuid ziet
+    lock(a,coach('Bespreking van de bieding',open?'De bieding is klaar en je ziet alle vier de handen. Bespreek de bieding van Zuid (de speler) volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en wat was het beste eindcontract voor Noord-Zuid. Gebruik de double-dummy-uitkomst als die erbij staat. Hoogstens 180 woorden.':'De bieding is klaar, maar het spel moet nog gespeeld worden. Je ziet daarom alleen de hand van Zuid en de bieding met de uitleg; verklap niets over de andere handen. Bespreek de bieding van Zuid volgens Berry5: welke biedingen waren goed, welke hadden anders gemoeten en waarom, en of het eindcontract logisch is gezien wat Zuid weet. Hoogstens 180 woorden.',open,'complex'));showFeed();return}
   if(S&&S.phase==='bid'&&(a==='tip'||a==='review'||a==='sim')){
     if(a==='tip')lock(a,coach('Biedtip','Zuid (de speler) is aan de beurt of denkt na over de bieding. Geef een tip volgens Berry5: wat zou je nu bieden en waarom? Gebruik alleen wat Zuid kan zien. Hoogstens 80 woorden.',false,'complex'));
     else if(a==='review')lock(a,coach('Bespreking van de bieding',auctionOver(bidSt())?'Bespreek de bieding van Zuid volgens Berry5 en noem het beste eindcontract. Hoogstens 180 woorden.':'De bieding is nog bezig. Bespreek kort de bieding tot nu toe vanuit wat Zuid kan zien. Hoogstens 120 woorden.',auctionOver(bidSt()),'complex'));
@@ -4405,7 +4560,7 @@ document.addEventListener('click',e=>{
   }
   if(a==='new')newGame(randSeed());
   else if(a==='restart')restart();
-  else if(a==='undo'&&hist.length){S=JSON.parse(hist.pop());token++;stopSim();$('status').textContent='';render();if(S.phase==='bid')scheduleBid();else schedule()}
+  else if(a==='undo'&&hist.length){S=JSON.parse(hist.pop());token++;stopSim();if(dkStop)dkStop();$('status').textContent='';render();if(S.phase==='bid')scheduleBid();else schedule()}
   else if(a==='show'){S.showAll=!S.showAll;render()}
   else if(a==='leadview'){const d=$('leadDlg');d.innerHTML=leadViewHTML();if(d.innerHTML)d.showModal()}
   else if(a==='leadclose')$('leadDlg').close();
@@ -4419,8 +4574,8 @@ document.addEventListener('click',e=>{
   else if(a==='tip'){const me=!S.done&&(S.turn===0||S.turn===2)&&S.trick.length<4,key=posKey();lock(a,(me?runSim():Promise.resolve(null)).then(r=>posKey()!==key?null:coach('Tip',me?`${SEAT[S.turn]} is aan de beurt. Welke kaart raad je aan en waarom? Geef de redenering kort (tellen, plan, kans). Hoogstens 80 woorden.`:'Geef een korte tip over hoe de leider nu verder moet denken. Hoogstens 80 woorden.',S.done,'complex',simText(r))))}
   else if(a==='dd'){if(S.phase==='bid'&&!auctionOver(bidSt()))feedItem('Wat zat erin?','Dit kan zodra de bieding klaar is.');else{S.showAll=true;render();lock(a,ddTable())}}
   else if(a==='sim'){if(!S||S.done||!(S.turn===0||S.turn===2))feedItem('Kansen','Dit kan alleen als Noord of Zuid aan de beurt is.');else lock(a,runSim(true))}
-  else if(a==='review')lock(a,coach('Nabespreking',S.done?reviewTask:'Het spel is nog bezig. Bespreek kort hoe de leider het tot nu toe heeft gespeeld en wat de beste voortzetting is, alleen vanuit wat de leider kan zien. Hoogstens 150 woorden.',S.done,'default'));
-  else if(a==='copy'){const txt=toPBN(S.orig);$('pbn').value=txt;navigator.clipboard?.writeText(txt).then(()=>{$('pbnmsg').textContent='Gekopieerd.'},()=>{$('pbnmsg').textContent='Kopiëren lukte niet; selecteer de tekst hierboven.'})}
+  else if(a==='review')lock(a,coach('Nabespreking',S.def?(S.done?'Het spel is afgelopen en je ziet alle vier de handen. Bespreek de verdediging van Zuid en Noord: wat ging goed, welke kaarten kostten een slag en wat was beter. Hoogstens 200 woorden.':'Het spel is nog bezig. Bespreek kort de verdediging tot nu toe, alleen vanuit wat Zuid kan zien. Hoogstens 150 woorden.'):S.done?reviewTask:'Het spel is nog bezig. Bespreek kort hoe de leider het tot nu toe heeft gespeeld en wat de beste voortzetting is, alleen vanuit wat de leider kan zien. Hoogstens 150 woorden.',S.done,'default'));
+  else if(a==='copy'){const txt=toPBN(echteHanden(S.orig));$('pbn').value=txt;navigator.clipboard?.writeText(txt).then(()=>{$('pbnmsg').textContent='Gekopieerd.'},()=>{$('pbnmsg').textContent='Kopiëren lukte niet; selecteer de tekst hierboven.'})}
 });
 $('lvl').addEventListener('change',()=>{S.contract.level=+$('lvl').value;restart()});
 $('str').addEventListener('change',()=>{S.contract.strain=+$('str').value;restart()});
