@@ -141,6 +141,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 #leadDlg .lhand b{display:inline-block;width:1.2em}
 #leadDlg .red{color:#ff7d86}
 #leadDlg .lc{background:var(--brass);color:#1b1204;border-radius:4px;padding:0 4px;font-weight:700}
+#leadDlg .lc.lg2{background:none;color:inherit;box-shadow:0 0 0 1.5px var(--mute)}
 #leadDlg .lmid{text-align:center;font-size:12px;color:var(--mute)}
 #leadDlg .lmid div{font-size:26px;font-weight:700;color:var(--ink)}
 #leadDlg .auc.aucs{width:auto;margin:0 0 0 auto;font-size:13px;align-self:start}
@@ -230,7 +231,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <p class="note" id="coachMsg">Coach wordt verbonden…</p>
 <ol id="feed"></ol>
 </section>
-<dialog id="leadDlg" aria-label="Uitkomst van West"></dialog>
+<dialog id="leadDlg" aria-label="Uitkomst"></dialog>
 </div>
 <aside>
 <div class="ct"><span class="big" id="ctr"></span><small id="ctd"></small></div>
@@ -4062,7 +4063,25 @@ function uitkomstUitleg(h,card){
   else kaart='geen plaatje: de hoogste kleine kaart';
   return {card:first.card,kleur,kaart};
 }
+// tegenspelen: de gespeelde uitkomst naast de uitkomst volgens de afspraken; partner en leider blijven dicht tot het spel klaar is
+function leadViewDef(){
+  const first=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];if(!first)return '';
+  const h=S.orig[3],u=uitkomstUitleg(h,openingLeadFrom(h)),ik=S.me===3,goed=u.card===first.card,open=S.done||S.showAll,toon=ik||open;
+  const cs=c=>`<span class="${red(suit(c))?'red':''}">${SU[suit(c)]}</span>${RK[rank(c)]}`;
+  const hand=q=>{const i=(q-S.rot+4)%4,zie=open||i===S.me||i===0,rol=i===2?' · leider':i===0?' · dummy':i===S.me?' · jij':' · partner';
+    return `<div class="lhand"><small>${SEAT[q]}${rol}${zie?` · ${hcp(S.orig[i])} HP`:''}</small>${zie?DISP.map(s=>{const k=bySuit(S.orig[i],s);return `<div><b class="${red(s)?'red':''}">${SU[s]}</b>${k.length?k.map(c=>c===u.card&&i===3?`<span class="lc">${RK[rank(c)]}</span>`:c===first.card?`<span class="lc lg2">${RK[rank(c)]}</span>`:RK[rank(c)]).join(' '):'–'}</div>`}).join(''):'<div>gesloten tot het spel klaar is</div>'}</div>`};
+  const st=auctionState((S.auction.dealer+S.rot)%4,S.auction.calls);
+  const auc=auctionHTML(st,true).replace('class="auc"','class="auc aucs"').replace(/<button[^>]*?(class="r")?[^>]*>/g,(m,r)=>`<span${r?' class="r"':''}>`).replace(/<\/button>/g,'</span>');
+  const reden=`Kleur: ${u.kleur}. Kaart: ${u.kaart}.`,wie=ik?'Jij kwam':'Noord kwam';
+  const why=!toon?`Noord kwam uit met ${cs(first.card)}. De uitleg staat hier als het spel klaar is, want die verraadt iets over de hand van je partner.`
+    :goed?`${wie} uit met ${cs(first.card)}, precies volgens de afspraken. ${reden}`
+    :`${wie} uit met ${cs(first.card)}. Volgens de afspraken was het ${cs(u.card)}. ${reden}`;
+  return `<div class="lh"><b>Spel ${S.seed??'eigen'} · ${ctxt(S.contract)} door ${nm(2)}</b><button data-act="leadclose">Sluiten</button></div>
+<div class="lg"><div></div>${hand(0)}${auc}${hand(3)}<div class="lmid">${goed||!toon?'uitkomst':'volgens de regels'}<div>${cs(toon?u.card:first.card)}</div></div>${hand(1)}<div></div>${hand(2)}<div></div></div>
+<p class="lwhy">${why}</p>`;
+}
 function leadViewHTML(){
+  if(S.def)return leadViewDef();
   const w=leadWhy();if(!w)return '';
   const cs=c=>`<span class="${red(suit(c))?'red':''}">${SU[suit(c)]}</span>${RK[rank(c)]}`;
   const hand=(i,nm)=>`<div class="lhand"><small>${nm} · ${hcp(S.orig[i])} HP</small>${DISP.map(s=>{const k=bySuit(S.orig[i],s);return `<div><b class="${red(s)?'red':''}">${SU[s]}</b>${k.length?k.map(c=>c===w.card?`<span class="lc">${RK[rank(c)]}</span>`:RK[rank(c)]).join(' '):'–'}</div>`}).join('')}</div>`;
@@ -4435,7 +4454,7 @@ function render(){
    $('coachMsg').textContent=!sample?ruleNote:bid?'Biedcoach: ziet alleen jouw hand en de bieding.':S.def?'Speelcoach: ziet alleen wat jij als verdediger ziet, tot de nabespreking.':'Speelcoach: ziet alleen wat jij als leider ziet, tot de nabespreking.'}
   document.querySelectorAll('[data-act=mode]').forEach(b=>{const on=b.dataset.m===(prefs.mode||'bid');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   if(S.phase==='bid'){$('bLead').hidden=true;renderBid();return}
-  {const f=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];$('bLead').hidden=S.def||!(f&&f.seat===3)}
+  {const f=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];$('bLead').hidden=!(f&&f.seat===3)}
   const tr=trump(),c=S.contract;
   if(S.def){
     const N=(S.me+2)%4,dz=S.tricks.length||S.trick.length||S.done;
