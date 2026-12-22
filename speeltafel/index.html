@@ -4068,7 +4068,7 @@ function openingLeadFrom(h,seat=3,info=null){
     if(!nt&&s===tr&&[...I.o].filter(x=>x!==tr).length>=2&&!r.some(x=>x>=9)&&r.length>=2&&r.length<=3){sc+=16;W.push('kleine troef: de tegenpartij liet twee kleuren zien')} // zij hebben twee kleuren: kleine troef tegen het introeven
     if(sc>bs){bs=sc;best=s}}
   const cs=bySuit(h,best),card=!nt&&best!==tr&&rank(cs[0])===12&&cs.length>1?cs[0]:leadCard(cs,nt);
-  if(info){info.card=card;info.why=why[best];info.nt=nt;info.trump=best===tr;info.opp=I.o.has(best)}
+  if(info){info.card=card;info.why=why[best];info.nt=nt;info.trump=best===tr;info.opp=I.o.has(best);info.o=I.o}
   return card;
 }
 // uitleg bij de uitkomst van West: eerst de kleur, dan de kaart
@@ -4082,7 +4082,15 @@ function uitkomstUitleg(h,card){
   if(info.card!==first.card)return {card:first.card,kleur:'',kaart:''};
   const cs=bySuit(h,suit(first.card)),r=cs.map(rank),n=cs.length;
   const pos=(info.why||[]).filter(x=>!/tegenpartij geboden/.test(x)),neg=(info.why||[]).filter(x=>/tegenpartij geboden/.test(x));
-  let kleur=pos.join(', ')||(info.trump?'troef':info.nt?'langste kleur, liefst met honneurs':n===1?'singleton: kans op een troefslag':n===2?'korte kleur zonder risico':'kleur waarin de uitkomst het minst weggeeft');
+  // tegen SA niet altijd de langste kleur: dan de echte reden noemen (spel 60908)
+  const ntKleur=()=>{
+    const lang=[0,1,2,3].filter(x=>bySuit(h,x).length>n);if(!lang.length)return 'langste kleur, liefst met honneurs';
+    const w=n<4&&r[0]===12&&r[1]===11?`${n}-kaart met AH`:seqIdx(r,true)>=0?`${n}-kaart met een serie`:'';
+    const bod=lang.every(x=>info.o&&info.o.has(x)),l=lang.length>1?'de langere kleuren zijn':'de langere kleur is';
+    if(bod)return `${w||n+'-kaart'}: ${l} door de tegenpartij geboden`;
+    return w?`${w}: veiliger dan een langere kleur zonder serie`:'kleur waarin de uitkomst het minst weggeeft';
+  };
+  let kleur=pos.join(', ')||(info.trump?'troef':info.nt?ntKleur():n===1?'singleton: kans op een troefslag':n===2?'korte kleur zonder risico':'kleur waarin de uitkomst het minst weggeeft');
   if(neg.length)kleur+=` (${neg[0]})`;
   let kaart;
   if(n===1)kaart='de enige kaart';
