@@ -4202,7 +4202,7 @@ function renderBid(){
     if(!fc)tail=`<div class="result"><b>Rondgepast</b><div>Niemand opende. Probeer een nieuw spel.</div><div class="btns"><button data-act="restart">Opnieuw bieden</button><button data-act="new" class="pri">Nieuw spel</button></div></div>`;
     else{
       const ns=fc.decl%2===0;
-      tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):'Oost-West spelen dit contract. Verdedigen kan hier nog niet.'}</div><div class="btns">${ns?'<button data-act="playbid" class="pri">Speel af</button>':''}<button data-act="bidreview"${sample?'':' disabled'}>Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new"${ns?'':' class="pri"'}>Nieuw spel</button></div></div>`;
+      tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):'Oost-West spelen dit contract. Verdedigen kan hier nog niet.'}</div><div class="btns">${ns?'<button data-act="playbid" class="pri">Speel af</button>':''}<button data-act="bidreview">Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new"${ns?'':' class="pri"'}>Nieuw spel</button></div></div>`;
     }
   }
   $('trick').innerHTML=tf?(over?tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:tileBoxHTML(st));
@@ -4332,7 +4332,7 @@ document.addEventListener('click',e=>{
   if(ci&&S){const st=S.auction?bidSt():null;if(st){const x=st.calls[+ci.dataset.ci];$('status').textContent=`${SEAT[x.seat]} ${callTxt(x.c)}: ${x.e&&x.e.d?x.e.d:'geen uitleg'}${x.e&&x.e.gen?' (algemene regel van de biedcomputer)':''}`}return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;if(busy.has(a))return;
-  if(['tip','review','ask','sim'].includes(a))setTimeout(showFeed,0);
+  if(['tip','review','bidreview','ask','sim'].includes(a))setTimeout(showFeed,0);
   if(a==='mode'){prefs.mode=b.dataset.m;savePrefs();newGame(S&&S.seed?S.seed:null,S&&!S.seed?S.orig.map(x=>[...x]):null);return}
   if(a==='hint'){const st=bidSt(),o=chooseCall(st,2,S.orig[2]);$('status').textContent=`Biedcomputer: ${callTxt(o.c)}${o.d?' — '+o.d:''}`;return}
   if(a==='playbid'){playBid();return}
