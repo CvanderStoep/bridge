@@ -3983,7 +3983,36 @@ function leadViewHTML(){
 <div class="lg"><div></div>${hand(0,'Noord')}${auc}${hand(3,'West')}<div class="lmid">uitkomst<div>${cs(w.card)}</div></div>${hand(1,'Oost')}<div></div>${hand(2,'Zuid')}<div></div></div>
 <p class="lwhy">${why}</p>`;
 }
-function lead(seat){
+// voorspelen vanaf slag 6: nadenken over mogelijke verdelingen van de kaarten die deze verdediger niet ziet (partner en leider),
+// passend bij de bieding en bij wie een kleur niet meer heeft; de kaart die gemiddeld de minste slagen weggeeft wint
+const DENK_VAN=5,DENK_N=30,DENK_MS=600;
+function lead(seat){const c=leadRule(seat);return S.tricks.length>=DENK_VAN&&S.hands[seat].length>1?thinkLead(seat,c):c}
+function thinkLead(seat,vast){
+  const cand=candidates(seat);if(cand.length<2)return vast;
+  const p=partner(seat),tr=trump(),np=S.hands[p].length,nz=S.hands[2].length,left=13-S.tricks.length;
+  // alleen de verzameling onbekende kaarten; gesorteerd, zodat niet te zien is wie wat heeft
+  const unk=[...S.hands[p],...S.hands[2]].sort((a,b)=>a-b);
+  const v=voids(),pl={[p]:[],2:[]};for(const t of S.tricks)for(const x of t.cards)if(pl[x.seat])pl[x.seat].push(x.card);
+  const K=S.auction?auctionState(S.auction.dealer,S.auction.calls).K:null;
+  const past=(q,h)=>{if(!K)return true;const all=[...h,...pl[q]],k=K[q],hp=hcp(all),L=lens(all);return hp>=k.min-2&&hp<=k.max+1&&L.every((n,s)=>n>=(k.len[s]||0))};
+  const vastP=unk.filter(c=>v[2].has(suit(c))),vastZ=unk.filter(c=>v[p].has(suit(c))&&!v[2].has(suit(c))),vrij=unk.filter(c=>!v[2].has(suit(c))&&!v[p].has(suit(c)));
+  if(vastP.length>np||vastZ.length>nz)return vast;
+  const rnd=rng((S.seed||1)*7919+S.tricks.length*131+seat),tot=cand.map(()=>0),t0=performance.now();
+  for(let n=0;n<DENK_N&&(n<8||performance.now()-t0<DENK_MS);n++){
+    let P,Z;
+    for(let t=0;t<60;t++){
+      for(let i=vrij.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[vrij[i],vrij[j]]=[vrij[j],vrij[i]]}
+      P=vastP.concat(vrij.slice(0,np-vastP.length));Z=vastZ.concat(vrij.slice(np-vastP.length));
+      if(past(p,P)&&past(2,Z))break;
+    }
+    const H=[S.hands[0],[],Z,[]];H[seat]=S.hands[seat];H[p]=P;
+    const mk=ddSolver(H,tr);
+    cand.forEach((c,i)=>{let k=0;while(k<left&&mk([{seat,card:c}],k+1))k++;tot[i]+=k});
+  }
+  const min=Math.min(...tot),i=cand.indexOf(vast);
+  return i>=0&&tot[i]===min?vast:cand[tot.indexOf(min)]; // bij gelijke stand beslist de vaste regel
+}
+function leadRule(seat){
   if(!S.tricks.length)return openingLead(seat);
   const h=S.hands[seat],tr=trump(),nt=tr<0,D=S.hands[0],p=partner(seat);
   const avail=[0,1,2,3].filter(s=>h.some(c=>suit(c)===s));
