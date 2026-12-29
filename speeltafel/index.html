@@ -198,6 +198,10 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 #feed .sim .best{color:var(--brass);font-weight:700}
 #feed small{display:block;opacity:.75;margin-top:6px}
 @media(max-width:600px){.cards{max-width:100%}.cards>span,.cards .card-link{padding:0 9px;font-size:14px}.cards .card-link::after{margin-left:4px}#c{container-type:inline-size}.tbox{--tw:min(58px,calc((100cqw - 34px)/5));gap:3px;padding:6px;border-radius:12px}.auc{--tw:min(58px,calc((100cqw - 34px)/5));width:calc(var(--tw)*5 + 28px)}body.bidding:not(.tafel) #sW,body.bidding:not(.tafel) #sE{display:none}body.bidding:not(.tafel) #table{grid-template-areas:"n n n" "c c c" "s s s"}body.bidding.allopen:not(.tafel) #sW,body.bidding.allopen:not(.tafel) #sE{display:flex}body.bidding.allopen:not(.tafel) #table{grid-template-columns:1fr 1fr;grid-template-areas:"n n" "w e" "c c" "s s"}body.tafel #table{grid-template-columns:auto minmax(0,1fr) auto;column-gap:4px}#sW .ctiles,#sE .ctiles{--tw:31px;gap:3px}#table{border-width:7px;padding:10px 4px 14px}.lab{font-size:13px}.rows{font-size:13px;padding:5px 6px}}
+/* Kaartweergave 'grote kaarten': op de telefoon twee rijen met grotere kaarten; anders één rij */
+.hr{display:contents}.hr+.hr>.card:first-child{margin-left:calc(var(--cw)*-.3)}
+@media(max-width:600px){body.groot .hand.open{--cw:min(66px,17.6vw);flex-direction:column;align-items:center;width:100%;container-type:inline-size}body.groot .hr{display:flex;justify-content:center}body.groot .hr>.card.card:first-child,body.groot .hr+.hr>.card:first-child{margin-left:0}body.groot .hr+.hr{margin-top:calc(var(--cw)*-.52)}body.groot .hr>.card+.card{margin-left:min(calc(var(--cw)*-.47),calc((100cqw - var(--cw)*1.2)/var(--n) - var(--cw)))}body.groot .hr>.card+.card.gap{margin-left:min(calc(var(--cw)*-.3),calc((100cqw - var(--cw)*1.2)/var(--n) - var(--cw)))}body.groot .hand.open .rk{font-size:calc(var(--cw)*.38)}body.groot .hand.open .st{font-size:calc(var(--cw)*.33)}body.groot #c{--cw:min(54px,14.2vw);min-height:calc(var(--cw)*3.7);gap:4px}body.groot #table{row-gap:4px}body.groot .hr:has(.pct)+.hr{margin-top:calc(var(--cw)*-.3)}body.groot .hr:has(.pct):not(:last-child) .pct{bottom:calc(var(--cw)*.34)}body.groot .hand.open .pct{font-size:calc(var(--cw)*.18)}}
+@media(min-width:601px){.krt{display:none}}
 @media(prefers-reduced-motion:reduce){button.card{transition:none}}
 @media(max-width:600px){#sW .lab,#sE .lab{white-space:normal;text-align:center;max-width:23vw;line-height:1.2}#sW .rows,#sE .rows{font-size:13px;padding:5px;word-spacing:-1px}#sW .rows div,#sE .rows div{white-space:nowrap}}
 </style>
@@ -256,6 +260,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <button data-act="load">Laad</button>
 <label>Tempo <select id="spd"><option value="slow">Rustig</option><option value="norm" selected>Normaal</option><option value="fast">Snel</option></select></label>
 <label>Biedweergave <select id="lay"><option value="lijst">Lijst</option><option value="tafel">Tafel</option></select></label>
+<label class="krt">Kaartweergave <select id="krt"><option value="norm">Standaard</option><option value="groot">Grote kaarten</option></select></label>
 <label>Nieuw spel <select id="soort"><option value="nz">NZ sterk (samen 23+ punten)</option><option value="alle">Alle spellen</option><option value="ow">Tegenspelen</option><option value="sa">1SA-opening</option><option value="stoor">Tegenpartij biedt mee</option><option value="zwak">Zwakke opening</option><option value="manche">Manche</option><option value="slem">Slem</option><option value="k2">Sterke 2♣</option></select></label>
 </fieldset>
 <details id="own"><summary>Eigen spel invoeren</summary>
@@ -317,7 +322,7 @@ const echt=i=>(i+((S&&S.rot)||0))%4,nm=i=>SEAT[echt(i)],nl=i=>SL[echt(i)];
 const mens=i=>S.def?i===S.me:i%2===0;
 const partij=leider=>leider!==!!S.def?'Noord-Zuid':'Oost-West';
 const echteHanden=h=>S.rot?[0,1,2,3].map(q=>h[(q-S.rot+4)%4]):h;
-let prefs={spd:'norm',vul:false,soort:'nz',mode:'bid',lay:'lijst'};
+let prefs={spd:'norm',vul:false,soort:'nz',mode:'bid',lay:'lijst',krt:'norm'};
 try{const o=JSON.parse(localStorage.getItem('bt-prefs')||'{}');if(!o.soort&&o.strong===false)o.soort='alle';delete o.strong;Object.assign(prefs,o)}catch(e){} // strong = het vroegere vinkje
 const SOORTEN=['nz','alle','ow','sa','stoor','zwak','manche','slem','k2'];if(!SOORTEN.includes(prefs.soort))prefs.soort='nz';
 const savePrefs=()=>{try{localStorage.setItem('bt-prefs',JSON.stringify(prefs))}catch(e){}};
@@ -1814,6 +1819,14 @@ function options0(st,seat){
   // antwoorder na 1m-1y-2m' (ook met volgbod): reverse, 3SA met stops, 2SA, steun
   if(st.opener===pa&&bL(st.openBid)===1&&bS(st.openBid)>=2&&mine.length===1&&bL(mine[0].c)===1&&bS(mine[0].c)<4&&his.length===2&&bL(his[1].c)===2&&bS(his[1].c)>=2&&bS(his[1].c)<4&&st.lastBy===pa&&!st.dbl){
     const o=bS(st.openBid),x=bS(his[1].c),y=bS(mine[0].c),un=[0,1,2,3].filter(q=>q!==o&&q!==x&&q!==y&&!oppSuits.has(q)),stop=h=>un.every(q=>stopper(h,q))&&[...oppSuits].every(q=>stopper(h,q));
+    // B5C 6.1.3 en 7.1: na 1♣-1♥/1♠-2♦ is de andere hoge kleur de vierde kleur: een vraagbod, geen echte kleur (spel 85733)
+    if(o===3&&x===2&&y<2&&un.length===1&&!oppSuits.size){
+      const z=un[0];
+      return [{c:BID(3,y),min:9,sup:y,len:ln(y,6),d:`6+ ${SU[y]}, 9+ fitpunten, mancheforcing`,force:1},
+        {c:BID(2,z),min:9,test:(h,L,p)=>stopper(h,z)?L[z]>=4&&p>=12:true,d:'vierde kleur: vraagbod, mancheforcing',force:1,fsf:1},
+        {c:BID(3,4),min:9,test:stop,d:`9+ met stop in ${SU[z]}: 3SA`},
+        {c:BID(2,y),max:8,len:ln(y,6),d:`6+ ${SU[y]}, zwak (reverse is forcing)`},{c:BID(3,3),max:8,len:ln(3,3),d:'fit ♣, zwak (reverse is forcing)'},{c:BID(3,2),max:8,len:ln(2,4),d:'fit ♦, zwak (reverse is forcing)'},{c:BID(2,4),max:8,d:'zwak, geen fit (reverse is forcing)'}];
+    }
     return [...un.filter(q=>q<2&&BID(2,q)>st.last).map(q=>({c:BID(2,q),min:12,len:ln(q,4),d:`reverse: 4+ ${SU[q]}, 12+, forcing`,force:1})),{c:BID(3,4),min:13,test:stop,d:'13+ met stops: 3SA'},
       {c:BID(4,y),min:13,len:ln(y,6),test:()=>y<2,d:'6+ eigen kleur, 13+: manche'},{c:BID(3,y),min:10,max:12,len:ln(y,6),test:()=>y<2,d:'6+ eigen kleur, 10-12: invitatie'},{c:BID(2,y),max:9,len:ln(y,6),test:()=>y<2&&BID(2,y)>st.last,d:'6+ eigen kleur, zwak'},
       {c:BID(2,4),min:11,max:12,test:stop,d:'11-12 met stops'},...un.filter(q=>q>=2&&BID(2,q)>st.last).map(q=>({c:BID(2,q),min:12,len:ln(q,4),d:`nieuwe kleur: 4+ ${SU[q]}, 12+, mancheforcing`,force:1})),
@@ -2415,6 +2428,15 @@ function options0(st,seat){
   // 7o2. antwoorder op de vierde kleur na de sleminteresse van partner in onze lage kleur (B5C 7.1)
   if(quiet&&st.lastBy===pa&&his.length>=2&&his[his.length-1].e&&/^sleminteresse met .* als troef/.test(his[his.length-1].e.d||'')&&bS(st.last)<4){
     const x=bS(st.last);return [{c:BID(4,4),min:14,d:`overwaarde: RKCB met ${SU[x]} als troef`},{c:BID(5,x),d:`minimum: 5${SU[x]}`}];
+  }
+  // 7o3. vervolg na 1♣-1♥/1♠-2♦ (B5C 6.1.3): na een zwak bod is 3SA van de openaar het eindbod; mancheforcing blijft ook met een tussenbod mancheforcing
+  if(st.lastBy===pa&&!st.dbl&&st.openBid===BID(1,3)&&his.length&&mine.length>=2){
+    if(st.opener===pa&&mine.length===2&&mine[1].e&&/zwak \(reverse is forcing\)/.test(mine[1].e.d||'')&&st.last===BID(3,4)&&bS(mine[1].c)>=2&&bS(mine[0].c)<2)return [{c:PASS,d:'partner koos 3SA: pas'}];
+    if(!quiet&&st.opener===seat&&mine[1].c===BID(2,2)&&his.length>=2&&his[1].e){
+      const y=bS(his[0].c),l=bS(st.last);
+      if(his.length===2&&y<2&&st.last===BID(3,y)&&st.calls.every(x=>x.c<BID(2,y)||x.c===st.last))return [{c:BID(4,y),len:ln(y,2),d:`2+ steun voor partners 6-kaart: manche`},{c:BID(3,4),d:'manche: 3SA'}].filter(x=>x.c>st.last);
+      if(his.length===3&&his[1].e.fsf&&bL(st.last)===4&&(l===2||l===3))return [{c:BID(5,l),d:`mancheforcing: 5${SU[l]}`}];
+    }
   }
   // 7o. vrager na het antwoord op de vierde kleur: mancheforcing, niet onder de manche passen (B5C 7.1)
   if(quiet&&st.lastBy===pa&&mine.length>=2&&mine[mine.length-1].e&&mine[mine.length-1].e.fsf&&his.length>mine.length-1){
@@ -4425,15 +4447,22 @@ function cardHTML(c,o={}){
   const pc=o.pct!=null?`<span class="pct${o.best?' best':''}">${o.pct}%</span>`:'';
   return `<${tag} class="card${red(s)?' red':''}${o.cls||''}"${at}><span class="rk">${r}</span><span class="st">${SU[s]}</span><span class="big">${SU[s]}</span>${pc}</${tag}>`;
 }
+/* met 'grote kaarten' ligt een open hand op de telefoon in twee rijen (CSS); de verdeling volgt de hand van 13, zodat de rijen bij het afspelen niet verspringen */
+function rijen(h,vol,fn){
+  const v=sortHand(vol),n=[],o=[];for(const c of v){const s=suit(c);if(o[o.length-1]!==s){o.push(s);n.push(0)}n[n.length-1]++}
+  let k=1,b=99;for(let i=1;i<o.length;i++){const m=Math.max(n.slice(0,i).reduce((a,x)=>a+x,0),n.slice(i).reduce((a,x)=>a+x,0));if(m<b){b=m;k=i}}
+  const top=new Set(o.slice(0,k)),deel=[h.filter(c=>top.has(suit(c))),h.filter(c=>!top.has(suit(c)))].filter(x=>x.length);
+  let prev=-1;return `<div class="hand open">${deel.map(d=>`<div class="hr" style="--n:${Math.max(d.length-1,1)}">${d.map(c=>{const g=prev!==-1&&suit(c)!==prev?' gap':'';prev=suit(c);return fn(c,g)}).join('')}</div>`).join('')}</div>`;
+}
 function handHTML(seat){
   if(S.done)return staticHand(sortHand(S.orig[seat]));
   const h=S.hands[seat];
   if(seat===0&&!S.tricks.length&&!S.trick.length&&!S.showAll)return `<div class="hand">${h.map(()=>'<div class="card back"></div>').join('')}</div>`;
   const my=S.turn===seat&&S.trick.length<4,lg=my?legal(seat):[];
-  let prev=-1;const ss=my&&shownSim&&shownSim.key===posKey()?shownSim:null;
-  return `<div class="hand">${h.map(c=>{const g=prev!==-1&&suit(c)!==prev?' gap':'';prev=suit(c);const ok=lg.includes(c);const pct=ok&&ss&&c in ss.m?ss.m[c]:null;return cardHTML(c,{btn:true,dis:!ok,cls:g+(ok?' ok':my?' dim':''),pct,best:pct!=null&&pct>=ss.top-2})}).join('')}</div>`;
+  const ss=my&&shownSim&&shownSim.key===posKey()?shownSim:null;
+  return rijen(h,S.orig[seat],(c,g)=>{const ok=lg.includes(c);const pct=ok&&ss&&c in ss.m?ss.m[c]:null;return cardHTML(c,{btn:true,dis:!ok,cls:g+(ok?' ok':my?' dim':''),pct,best:pct!=null&&pct>=ss.top-2})});
 }
-function staticHand(h){let prev=-1;return `<div class="hand">${h.map(c=>{const g=prev!==-1&&suit(c)!==prev?' gap':'';prev=suit(c);return cardHTML(c,{cls:g})}).join('')}</div>`}
+function staticHand(h){return rijen(h,h,(c,g)=>cardHTML(c,{cls:g}))}
 function sideHTML(seat){
   const h=S.done?S.orig[seat]:S.hands[seat];
   if(S.showAll||S.done||(S.def&&seat===0&&(S.tricks.length||S.trick.length)))return `<div class="rows">${DISP.map(s=>{const cs=bySuit(h,s);return `<div><b class="${red(s)?'red':''}">${SU[s]}</b>${cs.length?cs.map(c=>RK[rank(c)]).join(' '):'–'}</div>`}).join('')}</div>`;
@@ -4617,7 +4646,7 @@ function parsePBN(txt){
 
 $('lvl').innerHTML=[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}</option>`).join('');
 $('str').innerHTML=STR.map((s,i)=>`<option value="${i}">${s}</option>`).join('');
-$('spd').value=prefs.spd;$('soort').value=prefs.soort;$('lay').value=prefs.lay==='tafel'?'tafel':'lijst';
+$('spd').value=prefs.spd;$('soort').value=prefs.soort;$('lay').value=prefs.lay==='tafel'?'tafel':'lijst';$('krt').value=prefs.krt==='groot'?'groot':'norm';document.body.classList.toggle('groot',prefs.krt==='groot');
 
 document.addEventListener('click',e=>{
   const cb=e.target.closest('button[data-c]');
@@ -4670,6 +4699,7 @@ $('lvl').addEventListener('change',()=>{S.contract.level=+$('lvl').value;restart
 $('str').addEventListener('change',()=>{S.contract.strain=+$('str').value;restart()});
 $('vul').addEventListener('change',()=>{S.vul=prefs.vul=$('vul').checked;savePrefs();render()});
 $('spd').addEventListener('change',()=>{prefs.spd=$('spd').value;savePrefs()});
+$('krt').addEventListener('change',()=>{prefs.krt=$('krt').value;savePrefs();document.body.classList.toggle('groot',prefs.krt==='groot')});
 $('lay').addEventListener('change',()=>{prefs.lay=$('lay').value;savePrefs();if(S&&S.phase==='bid')render()});
 $('soort').addEventListener('change',()=>{prefs.soort=$('soort').value;savePrefs()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('[data-act=ask]').click()});
