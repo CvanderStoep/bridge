@@ -4428,6 +4428,9 @@ function follow(seat){
     // een gespeelde 10 dekken met twee honneurs (HV, HB, VB ...) of honneur + 9: dat promoveert een kaart voor ons
     const cover10=rank(led)===8&&(mine.filter(c=>rank(c)>8).length>=2||(mine.some(c=>rank(c)>8)&&mine.some(c=>rank(c)===7)));
     if((rank(led)>=9||cover10)&&!wRuff){const touch=t[0].seat===0&&dLs.some(c=>rank(c)===rank(led)-1);if(!touch)return win[0]}
+    // alle hogere kaarten in deze kleur zijn gespeeld, liggen bij de dummy of heb ik zelf: partner kan de slag niet winnen,
+    // dus niet laag maar de laagste hogere kaart (spel 58544: W 1097 na Z 8, dummy AH63)
+    if(!wRuff){const gezien=new Set([...mine,...D,...S.tricks.flatMap(x=>x.cards.map(q=>q.card))]);let vrij=false;for(let r=rank(led)+1;r<13;r++)if(!gezien.has(ls*13+r))vrij=true;if(!vrij)return win[0]}
     return low;
   }
   if(tr>=0){
