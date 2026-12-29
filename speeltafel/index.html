@@ -20,16 +20,15 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-
 header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
 h1{font:700 clamp(32px,4.4vw,46px)/1.05 Bitter,Georgia,serif;margin:0}
 header p{margin:0;color:var(--mute);max-width:62ch}
-header .copy{white-space:nowrap;font-size:.85em;opacity:.8}
-.card-link{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:inherit;text-decoration:none;font-weight:600;align-self:center}
+header .copy{white-space:nowrap;font-size:14px;color:var(--mute)}
+header #uitleg{flex-basis:100%}
+.cards{display:flex;flex-wrap:wrap;gap:8px;align-self:center}
+.card-link{display:inline-flex;align-items:center;min-height:48px;padding:4px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:inherit;text-decoration:none;font:600 16px/1.2 "Source Sans 3",system-ui,sans-serif;cursor:pointer}
 .card-link:hover{background:rgba(255,255,255,.14)}
-.card-link::after{content:"↗";margin-left:6px}
-.cards{display:inline-flex;align-items:stretch;align-self:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:rgba(255,255,255,.07)}
-.cards>span{display:inline-flex;align-items:center;padding:0 12px;font-weight:700;border-right:1px solid var(--line)}
-.cards .card-link{border:0;border-radius:0;background:none;font-weight:600}
-.cards .card-link+.card-link{border-left:1px solid var(--line)}
-.cards .card-link:hover{background:rgba(255,255,255,.14)}
-.cards [hidden]{display:none}
+.card-link b,.card-link small{display:block}
+.card-link small{font-size:14px;font-weight:600;color:var(--brass)}
+#bUitleg::after{content:"▾";margin-left:6px}#bUitleg[aria-expanded=true]::after{content:"▴"}
+[hidden].card-link{display:none}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:12px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
 @media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 330px}}
 #table{background:radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2));border:10px solid var(--rim);border-radius:28px;box-shadow:inset 0 0 40px rgba(0,0,0,.35),0 12px 30px rgba(0,0,0,.35);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);grid-template-areas:"n n n" "w c e" "s s s";gap:8px;padding:14px 10px 18px}
@@ -197,7 +196,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 #feed .sim i{display:block;height:8px;border-radius:4px;background:var(--brass);opacity:.85}
 #feed .sim .best{color:var(--brass);font-weight:700}
 #feed small{display:block;opacity:.75;margin-top:6px}
-@media(max-width:600px){.cards{max-width:100%}.cards>span,.cards .card-link{padding:0 9px;font-size:14px}.cards .card-link::after{margin-left:4px}#c{container-type:inline-size}.tbox{--tw:min(58px,calc((100cqw - 34px)/5));gap:3px;padding:6px;border-radius:12px}.auc{--tw:min(58px,calc((100cqw - 34px)/5));width:calc(var(--tw)*5 + 28px)}body.bidding:not(.tafel) #sW,body.bidding:not(.tafel) #sE{display:none}body.bidding:not(.tafel) #table{grid-template-areas:"n n n" "c c c" "s s s"}body.bidding.allopen:not(.tafel) #sW,body.bidding.allopen:not(.tafel) #sE{display:flex}body.bidding.allopen:not(.tafel) #table{grid-template-columns:1fr 1fr;grid-template-areas:"n n" "w e" "c c" "s s"}body.tafel #table{grid-template-columns:auto minmax(0,1fr) auto;column-gap:4px}#sW .ctiles,#sE .ctiles{--tw:31px;gap:3px}#table{border-width:7px;padding:10px 4px 14px}.lab{font-size:13px}.rows{font-size:13px;padding:5px 6px}}
+@media(max-width:600px){.cards{width:100%;gap:6px}.card-link{padding:4px 10px;font-size:15px}a.card-link{flex:1 1 auto}#c{container-type:inline-size}.tbox{--tw:min(58px,calc((100cqw - 34px)/5));gap:3px;padding:6px;border-radius:12px}.auc{--tw:min(58px,calc((100cqw - 34px)/5));width:calc(var(--tw)*5 + 28px)}body.bidding:not(.tafel) #sW,body.bidding:not(.tafel) #sE{display:none}body.bidding:not(.tafel) #table{grid-template-areas:"n n n" "c c c" "s s s"}body.bidding.allopen:not(.tafel) #sW,body.bidding.allopen:not(.tafel) #sE{display:flex}body.bidding.allopen:not(.tafel) #table{grid-template-columns:1fr 1fr;grid-template-areas:"n n" "w e" "c c" "s s"}body.tafel #table{grid-template-columns:auto minmax(0,1fr) auto;column-gap:4px}#sW .ctiles,#sE .ctiles{--tw:31px;gap:3px}#table{border-width:7px;padding:10px 4px 14px}.lab{font-size:13px}.rows{font-size:13px;padding:5px 6px}}
 /* Kaartweergave 'grote kaarten': op de telefoon twee rijen met grotere kaarten; anders één rij */
 .hr{display:contents}.hr+.hr>.card:first-child{margin-left:calc(var(--cw)*-.3)}
 @media(max-width:600px){body.groot .hand.open{--cw:min(66px,17.6vw);flex-direction:column;align-items:center;width:100%;container-type:inline-size}body.groot .hr{display:flex;justify-content:center}body.groot .hr>.card.card:first-child,body.groot .hr+.hr>.card:first-child{margin-left:0}body.groot .hr+.hr{margin-top:calc(var(--cw)*-.52)}body.groot .hr>.card+.card{margin-left:min(calc(var(--cw)*-.47),calc((100cqw - var(--cw)*1.2)/var(--n) - var(--cw)))}body.groot .hr>.card+.card.gap{margin-left:min(calc(var(--cw)*-.3),calc((100cqw - var(--cw)*1.2)/var(--n) - var(--cw)))}body.groot .hand.open .rk{font-size:calc(var(--cw)*.38)}body.groot .hand.open .st{font-size:calc(var(--cw)*.33)}body.groot #c{--cw:min(54px,14.2vw);min-height:calc(var(--cw)*3.7);gap:4px}body.groot #table{row-gap:4px}body.groot .hr:has(.pct)+.hr{margin-top:calc(var(--cw)*-.3)}body.groot .hr:has(.pct):not(:last-child) .pct{bottom:calc(var(--cw)*.34)}body.groot .hand.open .pct{font-size:calc(var(--cw)*.18)}}
@@ -214,8 +213,9 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <body class="noai">
 <header>
 <h1>Bridge speeltafel</h1>
-<p>Bied een spel als Zuid met de computer als partner, volgens Berry5 voor Clubspelers, en speel het daarna af. Krijgen Oost-West het contract, dan speel je tegen met Noord als partner. De computer biedt en verdedigt met de Berry5-afspraken. <span class="copy">© 2026 Carlo van der Stoep</span></p>
-<div class="cards" role="group" aria-label="Systeemkaart"><span>Systeemkaart</span><a class="card-link" id="skBig" href="https://claude.ai/artifact/5MS9TKA1vc67LMJLjjgY2o" target="_blank" rel="noopener">uitgebreid</a><a class="card-link" id="skSmall" href="https://cvanderstoep.github.io/bridge/systeemkaart/klein.html" target="_blank" rel="noopener">zakformaat</a></div>
+<span class="copy">© 2026 Carlo van der Stoep</span>
+<nav class="cards" aria-label="Systeemkaart en uitleg"><a class="card-link" id="skBig" href="https://claude.ai/artifact/5MS9TKA1vc67LMJLjjgY2o" target="_blank" rel="noopener"><span><b>Systeemkaart</b><small>uitgebreid ↗</small></span></a><a class="card-link" id="skSmall" href="https://cvanderstoep.github.io/bridge/systeemkaart/klein.html" target="_blank" rel="noopener"><span><b>Systeemkaart</b><small>zakformaat ↗</small></span></a><button type="button" class="card-link" id="bUitleg" aria-expanded="false" aria-controls="uitleg">Uitleg</button></nav>
+<p id="uitleg" hidden>Bied een spel als Zuid met de computer als partner, volgens Berry5 voor Clubspelers, en speel het daarna af. Krijgen Oost-West het contract, dan speel je tegen met Noord als partner. De computer biedt en verdedigt met de Berry5-afspraken.</p>
 </header>
 <main>
 <div class="left">
@@ -4727,6 +4727,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 window.__bt={get S(){return S},ctxOpts,options,chooseCall,explainCall,auctionState,newAState,applyCall,toAct,auctionOver,legalCall,finalContract,callTxt,newGame,legal,play,ai,schedule,analyse,sit,ddMake,simulate,candidates,DDF};
 }
 </script>
+<script>document.getElementById('bUitleg').addEventListener('click',e=>{const p=document.getElementById('uitleg');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)})</script>
 <script>{const web=location.protocol.startsWith('http')&&!/claude\.ai$/.test(location.hostname),file=location.protocol==='file:';if(web||file){document.getElementById('skBig').href=file?'../systeemkaart/index.html':'../systeemkaart/';document.getElementById('skSmall').href='../systeemkaart/klein.html'}}</script>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
 if(/\.github\.io$/.test(location.hostname)){window.goatcounter={path:location.pathname};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}
