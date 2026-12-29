@@ -202,6 +202,11 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 .hr{display:contents}.hr+.hr>.card:first-child{margin-left:calc(var(--cw)*-.3)}
 @media(max-width:600px){body.groot .hand.open{--cw:min(66px,17.6vw);flex-direction:column;align-items:center;width:100%;container-type:inline-size}body.groot .hr{display:flex;justify-content:center}body.groot .hr>.card.card:first-child,body.groot .hr+.hr>.card:first-child{margin-left:0}body.groot .hr+.hr{margin-top:calc(var(--cw)*-.52)}body.groot .hr>.card+.card{margin-left:min(calc(var(--cw)*-.47),calc((100cqw - var(--cw)*1.2)/var(--n) - var(--cw)))}body.groot .hr>.card+.card.gap{margin-left:min(calc(var(--cw)*-.3),calc((100cqw - var(--cw)*1.2)/var(--n) - var(--cw)))}body.groot .hand.open .rk{font-size:calc(var(--cw)*.38)}body.groot .hand.open .st{font-size:calc(var(--cw)*.33)}body.groot #c{--cw:min(54px,14.2vw);min-height:calc(var(--cw)*3.7);gap:4px}body.groot #table{row-gap:4px}body.groot .hr:has(.pct)+.hr{margin-top:calc(var(--cw)*-.3)}body.groot .hr:has(.pct):not(:last-child) .pct{bottom:calc(var(--cw)*.34)}body.groot .hand.open .pct{font-size:calc(var(--cw)*.18)}}
 @media(min-width:601px){.krt{display:none}}
+/* contract en slagen in het speelveld: alleen als het paneel met de tussenstand eronder staat (iPhone, iPad rechtop) */
+.stand{display:none}
+@media(max-width:979px){#table{position:relative}.stand:not([hidden]){display:block;position:absolute;top:14px;z-index:2;font:700 17px/1.3 "Source Sans 3",sans-serif;background:rgba(0,0,0,.3);border-radius:9px;padding:3px 10px;white-space:nowrap}.stand.l{left:12px}.stand.r{right:12px}.stand small{font-size:.86em;font-weight:600;color:var(--mute)}.stand i{font-style:normal;color:#ff7d86}}
+@media(max-width:600px){.stand:not([hidden]){top:8px;font-size:14px;padding:3px 6px}.stand.l{left:4px}.stand.r{right:4px}}
+@media(max-width:385px){.stand:not([hidden]){font-size:12.5px;padding:3px 5px}.stand.l{left:2px}.stand.r{right:2px}}
 @media(prefers-reduced-motion:reduce){button.card{transition:none}}
 @media(max-width:600px){#sW .lab,#sE .lab{white-space:normal;text-align:center;max-width:23vw;line-height:1.2}#sW .rows,#sE .rows{font-size:13px;padding:5px;word-spacing:-1px}#sW .rows div,#sE .rows div{white-space:nowrap}}
 </style>
@@ -215,6 +220,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <main>
 <div class="left">
 <section id="table" aria-label="Speeltafel">
+<div class="stand l" id="stL" hidden></div><div class="stand r" id="stR" hidden></div>
 <div class="seat" id="sN"></div>
 <div class="seat" id="sW"></div>
 <div id="c"><div id="trick"></div><p id="status" aria-live="polite"></p></div>
@@ -4549,6 +4555,7 @@ function render(){
    $('q').placeholder=bid?'Vraag iets over de bieding…':'Vraag iets over het afspel…';
    $('coachMsg').textContent=!sample?ruleNote:bid?'Biedcoach: ziet alleen jouw hand en de bieding.':S.def?'Speelcoach: ziet alleen wat jij als verdediger ziet, tot de nabespreking.':'Speelcoach: ziet alleen wat jij als leider ziet, tot de nabespreking.'}
   document.querySelectorAll('[data-act=mode]').forEach(b=>{const on=b.dataset.m===(prefs.mode||'bid');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('stL').hidden=$('stR').hidden=S.phase==='bid';
   if(S.phase==='bid'){$('bLead').hidden=true;renderBid();return}
   {const f=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];$('bLead').hidden=!(f&&f.seat===3)}
   const tr=trump(),c=S.contract;
@@ -4576,6 +4583,9 @@ function render(){
   $('ctd').textContent=`door ${nm(2)} · spel ${S.seed??'eigen'}${S.vul?S.def?' · NZ kwetsbaar':' · kwetsbaar':''}`;
   $('owb').textContent=S.auction?'Bieding: '+auctionLine(S.auction):'Bieding OW: '+owBidLine();
   $('tns').textContent=S.def?S.ew:S.ns;$('tew').textContent=S.def?S.ns:S.ew;
+  {const ns=S.def?S.ew:S.ns,ew=S.def?S.ns:S.ew;
+  $('stL').innerHTML=`${c.level}${red(c.strain)?`<i>${STR[c.strain]}</i>`:STR[c.strain]}${c.dbl===2?'XX':c.dbl===1?'X':''} <small>${nm(2)}</small>`;$('stL').setAttribute('aria-label','Contract');
+  $('stR').innerHTML=`<small>NZ</small> ${ns} <small>OW</small> ${ew}`}
   const need=6+c.level;
   $('needl').textContent=S.def?(S.done?`${nm(2)} had ${need} slagen nodig.`:`${nm(2)} heeft ${need} slagen nodig; met ${14-need} slagen voor jullie gaat het down · nog ${13-S.tricks.length} te spelen`):S.done?`Nodig waren ${need} slagen.`:`Nodig: ${need} slagen · nog ${13-S.tricks.length} te spelen`;
   $('bUndo').disabled=!hist.length;
