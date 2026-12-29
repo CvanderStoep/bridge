@@ -94,12 +94,12 @@ label{display:flex;align-items:center;gap:8px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--brass)}
 #seed{width:7em}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
-#own>summary{list-style:none;justify-content:center;border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:10px;padding:0 14px}
-#own>summary:hover{background:rgba(255,255,255,.14)}
-#own>summary::-webkit-details-marker{display:none}
-#own>summary::after{content:"▾";margin-left:8px}
-#own[open]>summary{margin-bottom:8px}
-#own[open]>summary::after{content:"▴"}
+#own>summary,#opts>summary{list-style:none;justify-content:center;border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:10px;padding:0 14px}
+#own>summary:hover,#opts>summary:hover{background:rgba(255,255,255,.14)}
+#own>summary::-webkit-details-marker,#opts>summary::-webkit-details-marker{display:none}
+#own>summary::after,#opts>summary::after{content:"▾";margin-left:8px}
+#own[open]>summary,#opts[open]>summary{margin-bottom:8px}
+#own[open]>summary::after,#opts[open]>summary::after{content:"▴"}
 details p{font-size:14px;color:var(--mute);margin:6px 0}
 details input[type=text]{width:100%;font-family:ui-monospace,Menlo,monospace;margin-bottom:8px}
 details label{margin-top:4px;font-weight:600}
@@ -147,7 +147,16 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 #leadDlg .auc.aucs th{font-size:11px;padding:2px 6px;width:auto}
 #leadDlg .auc.aucs td{height:20px;padding:0 3px;font-weight:600}
 #leadDlg .auc.aucs .r span{color:#ff7d86}
-#bLead[hidden]{display:none}
+#bLead[hidden],#bShow[hidden]{display:none!important}
+/* de coach toont alleen wat op dat moment zinvol is: tijdens het bieden, na het bieden, tijdens het afspelen, na afloop */
+.ask .k{display:none}
+body[data-m=bied] .k-bied,body[data-m=na] .k-na,body[data-m=speel] .k-speel,body[data-m=klaar] .k-klaar{display:inline-block}
+/* na het bieden en na afloop staan deze knoppen al in het speelveld */
+body[data-m=na] #spelBtns,body[data-m=klaar] #spelBtns{display:none}
+.optb{display:flex;flex-direction:column;gap:10px}
+#table{position:relative}
+#bShow{position:absolute;right:10px;bottom:10px;z-index:2;min-height:36px;padding:0 10px;font-size:14px;background:rgba(0,0,0,.3)}
+@media(max-width:600px){#bShow{right:4px;bottom:6px;font-size:13px;padding:0 8px;min-height:34px}}
 #leadDlg .lwhy{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--mute);font-size:14px;line-height:1.55}
 .bbox{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;width:min(100%,280px)}
 .bbox button,.bsp button{min-height:32px;padding:0 4px;font-size:15px;border-radius:7px;background:var(--paper);color:#161616;border-color:#c9c1b1}
@@ -226,6 +235,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <div id="c"><div id="trick"></div><p id="status" aria-live="polite"></p></div>
 <div class="seat" id="sE"></div>
 <div class="seat" id="sS"></div>
+<button type="button" data-act="show" id="bShow">Toon handen</button>
 </section>
 <section class="coach" aria-label="Coach">
 <div class="ch"><h2>Coach</h2>
@@ -233,10 +243,11 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <div class="ask">
 <input type="text" id="q" placeholder="Vraag iets over dit spel…" autocomplete="off">
 <button data-act="ask" class="pri">Vraag</button>
-<button data-act="tip">Tip voor deze kaart</button>
-<button data-act="sim">Kansen (100 verdelingen)</button>
-<button data-act="dd">Wat zat erin?</button>
-<button data-act="review">Nabespreking</button>
+<button data-act="tip" class="k k-bied k-speel">Tip voor deze kaart</button>
+<button data-act="sim" class="k k-speel">Kansen (100 verdelingen)</button>
+<button data-act="leadview" id="bLead" class="k k-speel" hidden>Uitkomst bekijken</button>
+<button data-act="review" class="k k-na k-klaar">Nabespreking</button>
+<button data-act="dd" class="k k-klaar">Wat zat erin?</button>
 </div>
 <p class="note" id="coachMsg">Coach wordt verbonden…</p>
 <ol id="feed"></ol>
@@ -248,11 +259,8 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <div class="score"><div><b id="tns">0</b><span>Noord-Zuid</span></div><div><b id="tew">0</b><span>Oost-West</span></div></div>
 <p id="needl"></p>
 <p id="owb"></p>
-<div class="btns">
-<button data-act="undo" id="bUndo">Terug</button>
-<button data-act="show" id="bShow">Toon alle kaarten</button>
-<button data-act="leadview" id="bLead" hidden>Uitkomst bekijken</button>
-<button data-act="restart">Opnieuw spelen</button>
+<div class="btns" id="spelBtns">
+<button data-act="restart" id="bRe">Opnieuw spelen</button>
 <button data-act="new" class="pri">Nieuw spel</button>
 </div>
 <fieldset id="ctrfs"><legend>Contract (Zuid is leider)</legend>
@@ -261,7 +269,9 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <label><input type="checkbox" id="vul"> NZ kwetsbaar</label>
 <button data-act="rot">Draai NZ om</button>
 </fieldset>
-<fieldset><legend>Spel</legend>
+<details id="opts"><summary>Spelopties</summary>
+<div class="optb">
+<fieldset aria-label="Spel">
 <label for="seed">Spelnummer</label><input type="text" id="seed" inputmode="numeric" autocomplete="off">
 <button data-act="load">Laad</button>
 <label>Tempo <select id="spd"><option value="slow">Rustig</option><option value="norm" selected>Normaal</option><option value="fast">Snel</option></select></label>
@@ -287,6 +297,7 @@ body.bidding .score,body.bidding [data-act=sim],body.bidding #log,body.bidding #
 <div class="btns"><button data-act="pbn">Bied dit spel</button><button data-act="copy">Kopieer huidig spel</button></div>
 <p id="pbnmsg" role="status"></p>
 </details>
+</div></details>
 <h2 id="logh">Slagen</h2>
 <ol id="log"></ol>
 </aside>
@@ -4529,7 +4540,7 @@ function renderBid(){
     if(!fc)tail=`<div class="result"><b>Rondgepast</b><div>Niemand opende. Probeer een nieuw spel.</div><div class="btns"><button data-act="restart">Opnieuw bieden</button><button data-act="new" class="pri">Nieuw spel</button></div></div>`;
     else{
       const ns=fc.decl%2===0;
-      tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):`${SEAT[fc.decl]} is leider. Jij verdedigt als Zuid, met Noord als partner.`}</div><div class="btns"><button data-act="playbid" class="pri">${ns?'Speel af':'Speel tegen'}</button><button data-act="bidreview">Bespreek bieding</button><button data-act="restart">Opnieuw bieden</button><button data-act="new">Nieuw spel</button></div></div>`;
+      tail=`<div class="result"><b>${ctxt(fc)} door ${SEAT[fc.decl]}</b><div>${ns?(fc.decl===0?'Noord is leider; bij het afspelen wordt de tafel gedraaid zodat jij Zuid bent.':'Jij bent leider.'):`${SEAT[fc.decl]} is leider. Jij verdedigt als Zuid, met Noord als partner.`}</div><div class="btns"><button data-act="playbid" class="pri">${ns?'Speel af':'Speel tegen'}</button><button data-act="restart">Opnieuw bieden</button><button data-act="new">Nieuw spel</button></div></div>`;
     }
   }
   $('trick').innerHTML=tf?(over?tail:tileBoxHTML(st)):auctionHTML(st,over)+(over?tail:tileBoxHTML(st));
@@ -4539,8 +4550,7 @@ function renderBid(){
   $('ctd').textContent=`gever ${SEAT[S.auction.dealer]} · spel ${S.seed??'eigen'}${S.vul?' · NZ kwetsbaar':''}`;
   $('needl').textContent=over?'De bieding is klaar.':`Jij biedt als Zuid; Noord is je partner (de computer). Klik op een bod in de biedstrook voor de uitleg.`;
   $('owb').textContent='';
-  $('bUndo').disabled=!hist.length;
-  $('bShow').textContent=S.showAll?'Verberg andere handen':'Toon alle kaarten';
+  $('bShow').textContent=S.showAll?'Verberg handen':'Toon handen';
   if(document.activeElement!==$('seed'))$('seed').value=S.seed??'';
   $('log').innerHTML='';
 }
@@ -4548,6 +4558,7 @@ function render(){
   document.body.classList.toggle('bidding',S.phase==='bid');
   document.body.classList.toggle('tafel',S.phase==='bid'&&prefs.lay==='tafel');
   document.body.classList.toggle('allopen',!!S.showAll);
+  {const m=S.phase==='bid'?(auctionOver(bidSt())?'na':'bied'):S.done?'klaar':'speel';document.body.dataset.m=m;$('bRe').textContent=S.phase==='bid'?'Opnieuw bieden':'Opnieuw spelen';$('bShow').hidden=S.done||(m==='na'&&!finalContract(bidSt()))}
   {const bid=S.phase==='bid',tb=document.querySelector('button[data-act=tip]'),rb=document.querySelector('.ask button[data-act=review]');
    if(tb)tb.textContent=bid?'Tip voor dit bod':'Tip voor deze kaart';
    if(rb)rb.textContent=bid?'Bespreek bieding':'Nabespreking';
@@ -4588,8 +4599,7 @@ function render(){
   $('stR').innerHTML=`<small>NZ</small> ${ns} <small>OW</small> ${ew}`}
   const need=6+c.level;
   $('needl').textContent=S.def?(S.done?`${nm(2)} had ${need} slagen nodig.`:`${nm(2)} heeft ${need} slagen nodig; met ${14-need} slagen voor jullie gaat het down · nog ${13-S.tricks.length} te spelen`):S.done?`Nodig waren ${need} slagen.`:`Nodig: ${need} slagen · nog ${13-S.tricks.length} te spelen`;
-  $('bUndo').disabled=!hist.length;
-  $('bShow').textContent=S.showAll?(S.def?'Verberg andere handen':'Verberg kaarten O/W'):'Toon alle kaarten';
+  $('bShow').textContent=S.showAll?'Verberg handen':'Toon handen';
   $('lvl').value=c.level;$('str').value=c.strain;$('vul').checked=S.vul;
   if(document.activeElement!==$('seed'))$('seed').value=S.seed??'';
   $('log').innerHTML=S.tricks.map(t=>`<li>${t.cards.map(p=>`<span class="${p.seat===t.winner?'w':''}">${nl(p.seat)} <span class="${red(suit(p.card))?'rd':''}">${SU[suit(p.card)]}</span>${RK[rank(p.card)]}</span>`).join(' · ')}</li>`).join('');
@@ -4727,6 +4737,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 window.__bt={get S(){return S},ctxOpts,options,chooseCall,explainCall,auctionState,newAState,applyCall,toAct,auctionOver,legalCall,finalContract,callTxt,newGame,legal,play,ai,schedule,analyse,sit,ddMake,simulate,candidates,DDF};
 }
 </script>
+<script>/* staat het paneel onder het speelveld (iPhone, iPad rechtop), dan horen Opnieuw en Nieuw spel direct onder de tafel */
+{const mq=matchMedia('(max-width:979px)'),b=document.getElementById('spelBtns'),na=document.getElementById('owb'),zet=()=>(mq.matches?document.getElementById('table'):na).after(b);mq.addEventListener('change',zet);zet()}</script>
 <script>document.getElementById('bUitleg').addEventListener('click',e=>{const p=document.getElementById('uitleg');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)})</script>
 <script>{const web=location.protocol.startsWith('http')&&!/claude\.ai$/.test(location.hostname),file=location.protocol==='file:';if(web||file){document.getElementById('skBig').href=file?'../systeemkaart/index.html':'../systeemkaart/';document.getElementById('skSmall').href='../systeemkaart/klein.html'}}</script>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
