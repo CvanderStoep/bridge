@@ -228,7 +228,7 @@ body[data-m=na] #spelBtns,body[data-m=klaar] #spelBtns{display:none}
 .uot .w .ctiles,.uot .e .ctiles{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);--tw:calc(var(--cw)*.74)}
 .uoc{grid-area:c;--cw:clamp(41px,7.6vw,76px);min-height:calc(var(--cw)*3);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;align-content:center;text-align:center;font-weight:600}
 .uoc small{display:block;font-size:14px;margin-bottom:4px;color:var(--brass)}.uoc .card{margin:0 auto}
-.uot .tile{cursor:default}
+.uot .tile{cursor:default}.uob{margin:4px 0 0;padding-left:18px;font-size:15px;line-height:1.45;color:var(--mute)}.uob b{color:var(--ink)}
 .hand button.card.uom{transform:translateY(-15px);box-shadow:0 0 0 3px var(--brass),0 4px 8px rgba(0,0,0,.35)}
 .uop{background:var(--panel);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;align-self:start}
 .uop p{margin:0}.uop .h{font:700 21px/1.25 Bitter,Georgia,serif}.uop .con{font:700 32px/1.1 Bitter,Georgia,serif}.uop .con small{font:400 15px "Source Sans 3",sans-serif;color:var(--mute)}.uop .r{color:#ff7d86}
@@ -4188,6 +4188,37 @@ function uitkomstUitleg(h,card){
   else kaart='geen plaatje: de hoogste kleine kaart';
   return {card:first.card,kleur,kaart};
 }
+// uitkomen oefenen: een willekeurig spel waarin Oost leider is; het spel op tafel blijft ongemoeid
+function uitkomstSpel(seed){
+  const oud=S,orig=dealFrom(seed),dealer=(seed-1)%4,calls=[];
+  try{
+    S=fresh(seed,orig,{level:1,strain:4},false,false);S.phase='bid';S.auction={dealer,calls};
+    let st=auctionState(dealer,calls);
+    for(let k=0;k<60&&!auctionOver(st);k++){const q=toAct(st);calls.push(chooseCall(st,q,orig[q]).c);st=auctionState(dealer,calls)}
+    const fc=auctionOver(st)?finalContract(st):null;if(!fc||fc.decl!==1)return null;
+    // de leider zit altijd tegenover de hand van index 0, net als bij tegenspelen: Zuid wordt dan index 3
+    const h=[0,1,2,3].map(i=>orig[(i+3)%4]),c={level:fc.level,strain:fc.strain,dbl:fc.dbl};
+    S=fresh(seed,h,c,false,false);S.phase='play';S.auction={dealer:(dealer+1)%4,calls};
+    const hand=h[3],card=openingLeadFrom(hand),u=uitkomstUitleg(hand,card),I=leadInfo(3),tr=c.strain<4?c.strain:-1;
+    const over={};for(const k of hand)over[k]=k===card?'':uitkomstAnders(hand,k,card,u,I,tr);
+    return {seed,dealer,orig:orig.map(sortHand),c,tr,card,u,over,bod:st.calls.map(x=>({q:x.seat,c:x.c,d:x.e&&x.e.d||''}))};
+  }finally{S=oud}
+}
+// korte opmerking bij een andere kaart dan het advies
+function uitkomstAnders(h,k,adv,u,I,tr){
+  const s=suit(k),cs=bySuit(h,s),r=cs.map(rank),n=cs.length,nt=tr<0,nm=['schoppen','harten','ruiten','klaveren'][s];
+  if(s===suit(adv))return `De kleur is goed, alleen de kaart niet. Afspraak: ${u.kaart}.`;
+  if(s===tr)return r.some(x=>x>=9)?'Troef spelen met een plaatje erin kan je een troefslag kosten.':'Troef is vaak veilig, maar geeft de leider ook de tijd om zijn plan uit te voeren.';
+  if(I.p.has(s))return `Partner heeft ${nm} geboden, dus dat is een begrijpelijke keuze. Hier gaat de andere kleur voor.`;
+  if(I.o.has(s))return nt||n>1?`De tegenpartij heeft ${nm} geboden. Daar help je de leider al snel mee.`:`Een singleton, maar wel in een kleur van de tegenpartij.`;
+  if(!nt&&r[0]===12&&r[1]!==11)return rank(k)===12?'Een losse aas uitspelen vangt meestal alleen kleintjes. Bewaar hem om een plaatje te slaan.':'Tegen een troefcontract speel je niet onder de aas uit.';
+  if(nt&&n<=2)return 'Tegen SA is een korte kleur een gok op de lengte van partner.';
+  if(nt&&n<bySuit(h,suit(adv)).length)return `Tegen SA wil je liever je langere kleur vrijspelen dan deze ${n}-kaart.`;
+  if(n===1)return 'Een singleton zoekt een introever, maar het advies heeft hier voorrang.';
+  if(seqIdx(r,nt)>=0)return k===cs[seqIdx(r,nt)]?'De hoogste van een serie is een redelijke keuze, maar het advies gaat hier voor.':`Als je ${nm} speelt, dan de hoogste van je serie.`;
+  if(r[0]>=9)return `In ${nm} heb je een plaatje zonder serie. Dat kan een slag weggeven.`;
+  return 'Dit geeft weinig weg en kan ook. Het advies heeft een iets betere reden.';
+}
 // tegenspelen: de gespeelde uitkomst naast de uitkomst volgens de afspraken; partner en leider blijven dicht tot het spel klaar is
 function leadViewDef(){
   const first=S.tricks.length?S.tricks[0].cards[0]:S.trick[0];if(!first)return '';
@@ -4763,86 +4794,49 @@ window.__bt={get S(){return S},ctxOpts,options,chooseCall,explainCall,auctionSta
 {const mq=matchMedia('(max-width:979px)'),b=document.getElementById('spelBtns'),na=document.getElementById('owb'),zet=()=>(mq.matches?document.getElementById('table'):na).after(b);mq.addEventListener('change',zet);zet()}</script>
 <script>document.getElementById('bUitleg').addEventListener('click',e=>{const p=document.getElementById('uitleg');p.hidden=!p.hidden;e.currentTarget.setAttribute('aria-expanded',!p.hidden)})</script>
 <script>{const web=location.protocol.startsWith('http')&&!/claude\.ai$/.test(location.hostname),file=location.protocol==='file:';if(web||file){document.getElementById('skBig').href=file?'../systeemkaart/index.html':'../systeemkaart/';document.getElementById('skSmall').href='../systeemkaart/klein.html'}}</script>
-<script>/* uitkomen oefenen: vaste spellen met uitleg; staat los van het spel op tafel */
+<script>/* uitkomen oefenen: elke keer een willekeurig spel; staat los van het spel op tafel */
 {
-const D=[
-{n:40269,c:'3SA',d:'N',b:'P 2S P 3♣ P 3♥ P 3S P P P',i:'2SA = 20-22 punten. 3♣ = Stayman. 3♥ = 4+ harten. 3SA = geen 4 harten.',
-h:['HV7 V97 B95 V754','84 AHT5 AV4 AH96','A652 B8643 873 3','BT93 2 HT62 BT82'],m:'♦8',t:'♠2',
-w:'Oost heeft harten. West vroeg naar een hoge kleur maar wil geen harten, dus West heeft vier schoppens. Beide hoge kleuren zitten dus bij hen. Jij hebt weinig punten en partners lengte zit waarschijnlijk in een lage kleur. De ♦8 is de hoogste van drie kleintjes en geeft niets weg.',
-k:{'♠':'Schoppen is de vierkaart van West. Van onder de aas uitkomen kost dan snel een slag.','♥':'Harten is je langste kleur, maar Oost heeft er minstens vier. Je kleur komt niet snel vrij.','♦':'Ruiten is de goede kleur. Van drie kleintjes speel je de hoogste.','♣':'Klaveren kan partners kleur zijn, maar met een singleton kun je die later niet naspelen.'}},
-{n:92794,c:'1♥',d:'O',b:'P P 1♦ P 1♥ P P P',i:'1♦ = 4+ ruiten. 1♥ = 4+ harten. West past op 1♥.',
-h:['AVT4 V VB7653 74','953 B9642 - HV963','HB76 H753 T2 A52','82 AT8 AH984 BT8'],m:'♠6',t:'♦T',
-w:'Je hebt vier troeven. Dan wil je de leider laten troeven tot hij de controle kwijt is, en daarvoor kom je uit in je lengte. Schoppen is niet geboden en je hebt er twee plaatjes in. Een kleintje belooft een plaatje.',
-k:{'♠':'Schoppen is de goede kleur. Van HB76 is het kleintje de afspraak, niet de heer of de boer.','♥':'Troef van onder de heer geeft de leider makkelijk een slag cadeau.','♦':'Een doubleton uitspelen is op introevers gericht. Met vier troeven heb je daar weinig aan, en het is de kleur van de dummy.','♣':'De aas los uitspelen vangt alleen kleintjes. Bewaar die om een plaatje mee te slaan.'}},
-{n:18029,c:'3SA',d:'N',b:'P 2♣ P 2♦ P 2S P 3♣ P 3♥ P 3S P P P',i:'2♣ gevolgd door 2SA = 23-24 punten. 3♣ = Stayman. 3♥ = 4+ harten. 3SA = geen 4 harten.',
-h:['VB85 B65 H86 942','A6 AHV42 AVB2 VB','T74 T97 93 HT753','H932 83 T754 A86'],m:'♣3',t:'♣3',
-w:'Klaveren is je langste kleur, met een plaatje. West bood wel 3♣, maar dat was Stayman en zegt niets over klaveren. Je wilt de kleur vrijspelen voordat de leider negen slagen heeft.',
-k:{'♠':'Veilig, maar West heeft vermoedelijk vier schoppens. Tegen 3SA wil je je eigen lange kleur ontwikkelen.','♥':'Harten is de kleur van Oost. Daar help je de leider mee.','♦':'Een doubleton zonder plaatje is hopen op partners kleur. Je hebt zelf een betere vijfkaart.','♣':'Klaveren is de goede kleur. Volgens de afspraak belooft het laagste kleintje een plaatje.'}},
-{n:15677,c:'2♥',d:'N',b:'P 1♥ P 1S P 2♥ P P P',i:'1♥ = 5+ harten. 1SA = 6-10 punten, geen steun. 2♥ = zeskaart, minimum.',
-h:['AV973 3 652 V875','HBT8 AV8754 - H64','52 HBT62 HVBT7 2','64 9 A9843 ABT93'],m:'♦H',t:'♦H',
-w:'Een prachtige serie, en je hebt vijf troeven. Met zoveel troeven wil je de leider dwingen te troeven, zodat jij er meer overhoudt dan hij. Van een serie speel je de hoogste.',
-k:{'♠':'Een doubleton in een ongeboden kleur is niet gek, maar je hebt geen introevers nodig. De ruitenserie is veel sterker.','♥':'Troef spelen kost je troefslagen. Laat de leider zelf aan die kleur beginnen.','♦':'Ruiten is de goede kleur. Van de serie is de heer de afspraak.','♣':'Een singleton lonkt, maar je troeven maken vanzelf al slagen. Introeven levert dan weinig extra op.'}},
-{n:45635,c:'5♣',d:'Z',b:'P 1♥ P 3♣ P 3S P 4♣ P 5♣ P P P',i:'1♥ = 5+ harten. 3♣ = zeer goede zeskaart, mancheforcing. 3SA = stops in schoppen en ruiten.',
-h:['V862 V32 VT8 V98','HB4 A 953 AHBT64','975 HT95 B762 73','AT3 B8764 AH4 52'],m:'♠9',t:'♠9',
-w:'West heeft stops in schoppen en ruiten, dus nergens ligt een duidelijke aanval. Dan liever niets weggeven. In schoppen heb je geen plaatje te verliezen. Van drie kleintjes speel je de hoogste.',
-k:{'♠':'Schoppen is de goede kleur. Van 975 speel je de hoogste, zodat partner ziet dat je geen plaatje hebt.','♥':'Harten is de vijfkaart van West. Met de heer uitkomen helpt de leider die kleur vrij te spelen.','♦':'Een aanval in ruiten kan werken, maar van onder de boer geef je sneller een slag weg.','♣':'Troef is ook rustig, maar kan een plaatje van partner vangen. Oost heeft er minstens zes.'}},
-{n:81068,c:'2♦',d:'W',b:'P P 1♠ P 1S P 2♦ P P P',i:'1♠ = 5+ schoppen. 1SA = 6-10 punten, geen steun. 2♦ = 4+ ruiten. West kiest ruiten boven schoppen.',
-h:['75 HT2 H87 AB963','AVB96 V5 B653 V4','HT432 AB64 VT4 5','8 9873 A92 HT872'],m:'♣5',t:'♣5',
-w:'Een singleton in een ongeboden kleur, met kleine troeven om mee in te troeven. Jij hebt 10 punten en zij zijn laag gestopt, dus partner heeft ook wat en kan aan slag komen om klaveren na te spelen.',
-k:{'♠':'Schoppen is de vijfkaart van Oost. Je schoppens zijn juist sterk als je ze achter de hand houdt.','♥':'Harten is ongeboden, maar je moet de aas leggen of van onder de aas spelen. Beide kosten makkelijk een slag.','♦':'Een sterk alternatief: West is kort in schoppen en gaat die troeven. Een kleine troef remt dat af. Alleen ligt VT4 er niet ideaal voor.','♣':''}},
-{n:7534,c:'6♥',d:'O',b:'1♥ P 4♥ P 4S P 5♦ P 6♥ P P P',i:'4♥ = 3+ harten, 13-15 fitpunten. 4SA = azen vragen. 5♦ = 1 of 4 sleutelkaarten.',
-h:['AT7 64 VT532 B64','642 AHV93 AHB6 5','HV983 T5 97 T932','B5 B872 84 AHV87'],m:'♠H',t:'♠H',
-w:'Tegen klein slem heb je twee slagen nodig, en snel, want anders gooit de leider zijn verliezers weg. Met HV maak je er meteen een slag vrij. Heeft partner de aas, dan is het direct raak.',
-k:{'♠':'Schoppen is de goede kleur, maar dan wel met de heer. Een kleintje kan een slag weggeven.','♥':'Troef is veilig, maar geeft de leider de tijd om verliezers weg te gooien.','♦':'Een doubleton zoekt een introever, maar daarvoor moet partner snel aan slag komen. HV in schoppen is een betere kans.','♣':'Van T932 bouw je geen snelle slag op. Hier heb je haast.'}},
-{n:65251,c:'4♥',d:'Z',b:'P 1♣ 1♦ 1♥ 2♦ X P 4♥ P P P',i:'1♦ = volgbod van partner, 5+ ruiten. 2♦ = jouw steun. X = precies 3 harten bij West.',
-h:['BT42 9 AHT98 V94','AV VT7542 V52 T8','865 H83 B73 A752','H973 AB6 64 HB63'],m:'♦3',t:'♦3',
-w:'Partner heeft ruiten geboden en jij hebt gesteund. Dat is de veiligste en meest logische kleur. Van B73 speel je een kleintje, want dat belooft een plaatje.',
-k:{'♠':'Schoppen is ongeboden en veilig, maar partner heeft je al verteld waar de slagen zitten.','♥':'Van onder troefheer spelen kan je troefslag kosten.','♦':'Ruiten is de goede kleur. Van B73 is het kleintje de afspraak, de boer zou een doubleton of serie beloven.','♣':'Klaveren is door West geboden. De aas leggen maakt daar plaatjes van de dummy hoog.'}},
-{n:78940,c:'3♥',d:'W',b:'P P 1♦ 1♠ X 2♠ 3♥ P P P',i:'1♦ = 4+ ruiten. X = negatief, 4+ harten. 2♠ = 3+ schoppen bij partner. 3♥ = 4+ harten.',
-h:['V82 A87 V654 B52','BT3 HT53 HB73 A6','A9754 94 A2 HV43','H6 VB62 T98 T987'],m:'♣H',t:'♣H',
-w:'HV in een ongeboden kleur: je maakt een slag vrij en geeft weinig weg. Je twee azen houd je om plaatjes mee te slaan en om daarna klaveren door te spelen.',
-k:{'♠':'Jullie kleur, dus begrijpelijk. Maar zonder de heer erbij maakt de aas misschien een slag vrij voor hen. Van onder de aas speel je tegen troef niet.','♥':'Troef is rustig, maar met deze klaveren kun je actiever zijn.','♦':'Aas en een kleintje na voor een introever is een gok in de kleur van de leider.','♣':'Klaveren is de goede kleur, maar dan met de heer: van HV speel je tegen troef de hoogste.'}},
-{n:56654,c:'2♣',d:'O',b:'1♦ P P 1♥ 2♣ P P P',i:'1♦ = 4+ ruiten. 1♥ = volgbod van partner, 5+ harten. 2♣ = tweede kleur, 4+ klaveren.',
-h:['V872 AT653 6 AH8','A5 VB AHBT5 V976','963 H82 V973 B42','HBT4 974 842 T53'],m:'♥2',t:'♥2',
-w:'Partner bood harten en jij hebt de heer mee. Van H82 speel je een kleintje: dat belooft een plaatje en je houdt de heer achter de hand.',
-k:{'♠':'Van drie kleintjes is het veilig, maar partner heeft een kleur geboden waarin jij kunt helpen.','♥':'Harten is de goede kleur. Met drie kaarten speel je het kleintje. De heer leg je alleen van een doubleton of een serie.','♦':'Ruiten is de lange kleur van de leider. Jouw V973 zit daar goed, laat hem er zelf aan beginnen.','♣':'Troef heeft iets: jij zit goed in ruiten en de leider wil die misschien troeven. Maar van B42 kan het je een slag kosten.'}}
-];
-const SU='♠♥♦♣',SN=['schoppen','harten','ruiten','klaveren'],VOLG=[0,1,3,2],dlg=document.getElementById('uoDlg'),KEY='uitkomst-oef1';
-let p=0,gek={};try{gek=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
-const bewaar=()=>{try{localStorage.setItem(KEY,JSON.stringify(gek))}catch(e){}};
-const rk=c=>c[1]==='T'?'10':c[1],rood=c=>'♥♦'.includes(c[0]);
-const kl=t=>t.replace(/[♥♦]/g,'<span class="r">$&</span>'),kt=c=>kl(c[0])+rk(c);
-const kaart=(c,cls,btn)=>`<${btn?'button type="button"':'div'} class="card${rood(c)?' red':''}${cls}" data-uk="${c}" aria-label="${SN[SU.indexOf(c[0])]} ${rk(c)}"><span class="rk">${rk(c)}</span><span class="st">${c[0]}</span><span class="big">${c[0]}</span></${btn?'button':'div'}>`;
-const deel=h=>h.split(' ').map((x,i)=>x==='-'?[]:[...x].map(r=>SU[i]+r));
-const rows=h=>`<div class="rows">${VOLG.map(s=>`<div><b class="${s===1||s===2?'red':''}">${SU[s]}</b>${deel(h)[s].map(rk).join(' ')||'–'}</div>`).join('')}</div>`;
-const tegel=b=>{if(b==='P')return '<span class="tile tp">PAS</span>';if(b==='X')return '<span class="tile tx">X</span>';const s=b[1]==='S'?4:SU.indexOf(b[1]);return `<span class="tile t${s}">${b[0]}${s===4?'<small>SA</small>':b[1]}</span>`};
+const SU='♠♥♦♣',RK='23456789TBVHA',SN=['schoppen','harten','ruiten','klaveren'],NM=['Noord','Oost','Zuid','West'],VOLG=[0,1,3,2],STR=[...SU,'SA'],dlg=document.getElementById('uoDlg'),KEY='uitkomst-stand';
+let L=[],p=0,stand={goed:0,tot:0};try{stand=JSON.parse(localStorage.getItem(KEY))||stand;localStorage.removeItem('uitkomst-oef1')}catch(e){}
+const bewaar=()=>{try{localStorage.setItem(KEY,JSON.stringify(stand))}catch(e){}};
+const su=c=>(c/13)|0,rk=c=>RK[c%13]==='T'?'10':RK[c%13],rood=s=>s===1||s===2;
+const kl=t=>t.replace(/</g,'&lt;').replace(/[♥♦]/g,'<span class="r">$&</span>'),kt=c=>kl(SU[su(c)])+rk(c);
+const bt=c=>c===-1?'PAS':c===-2?'X':c===-3?'XX':(Math.floor(c/5)+1)+['♣','♦','♥','♠','SA'][c%5],bs=c=>[3,2,1,0,4][c%5];
+const kaart=(c,cls,btn)=>{const s=su(c);return `<${btn?'button type="button"':'div'} class="card${rood(s)?' red':''}${cls}" data-uk="${c}" aria-label="${SN[s]} ${rk(c)}"><span class="rk">${rk(c)}</span><span class="st">${SU[s]}</span><span class="big">${SU[s]}</span></${btn?'button':'div'}>`};
+const van=(h,s)=>h.filter(c=>su(c)===s).sort((a,b)=>b-a);
+const rows=h=>`<div class="rows">${VOLG.map(s=>`<div><b class="${rood(s)?'red':''}">${SU[s]}</b>${van(h,s).map(rk).join(' ')||'–'}</div>`).join('')}</div>`;
+const tegel=c=>c<0?`<span class="tile ${['','tp','tx','txx'][-c]}">${bt(c)}</span>`:`<span class="tile t${bs(c)}">${Math.floor(c/5)+1}${bs(c)===4?'<small>SA</small>':SU[bs(c)]}</span>`;
 function hand(h,g,d){ // in twee rijen te leggen bij 'grote kaarten', net als op de speeltafel
-  const v=VOLG.map(s=>deel(h)[s]).filter(x=>x.length);let k=1,b=99;
+  const v=VOLG.map(s=>van(h,s)).filter(x=>x.length);let k=1,b=99;
   for(let i=1;i<v.length;i++){const m=Math.max(v.slice(0,i).flat().length,v.slice(i).flat().length);if(m<b){b=m;k=i}}
   let eerste=true;
-  return '<div class="hand open">'+[v.slice(0,k),v.slice(k)].map(r=>`<div class="hr" style="--n:${Math.max(r.flat().length-1,1)}">${r.map(cs=>cs.map((c,j)=>{const gap=!j&&!eerste?' gap':'';eerste=false;return kaart(c,gap+(g?(c===d.m?' uom':''):' ok'),true)}).join('')).join('')}</div>`).join('')+'</div>';
+  return '<div class="hand open">'+[v.slice(0,k),v.slice(k)].filter(r=>r.length).map(r=>`<div class="hr" style="--n:${Math.max(r.flat().length-1,1)}">${r.map(cs=>cs.map((c,j)=>{const gap=!j&&!eerste?' gap':'';eerste=false;return kaart(c,gap+(g!=null?(c===d.card?' uom':''):' ok'),true)}).join('')).join('')}</div>`).join('')+'</div>';
 }
+function nieuw(){for(let i=0;i<400;i++){const d=uitkomstSpel(1+Math.floor(Math.random()*99999));if(d){L.push({d,g:null});p=L.length-1;return}}}
 function toon(){
-  const d=D[p],g=gek[p],q='NOZW'.indexOf(d.d),bod=[[],[],[],[]];d.b.split(' ').forEach((b,i)=>bod[(q+i)%4].push(tegel(b)));
-  const nm=['Noord · partner','Oost · leider','Zuid · jij','West · dummy'],st=i=>`<div class="ctiles">${bod[i].join('')}</div>`,lab=i=>`<div class="lab${i===2&&!g?' on':''}">${nm[i]}${d.d==='NOZW'[i]?' · gever':''}</div>`;
-  const kant=(i,k)=>`<div class="seat ${k}">${lab(i)}${g?rows(d.h[i]):''}${st(i)}</div>`,ks=Object.keys(gek);
-  const mid=!g?'Jij komt uit: klik op een kaart':g===d.m?`<div><small>Jij en het advies</small>${kaart(g,'')}</div>`:`<div><small>Jij</small>${kaart(g,'')}</div><div><small>Advies</small>${kaart(d.m,'')}</div>`;
-  const uitleg=g?`<p class="h">${g===d.m?'Zelfde keuze: '+kt(g):'Jij '+kt(g)+', advies '+kt(d.m)}</p><p>${kl(d.w)}</p>`+(g!==d.m&&d.k[g[0]]?`<p><b>Jouw kaart:</b> ${kl(d.k[g[0]])}</p>`:'')+(d.t!==d.m?`<p class="note">De computer aan de speeltafel zou hier ${kt(d.t)} kiezen. Het advies wijkt daar bewust van af.</p>`:''):'';
-  dlg.innerHTML=`<div class="uoh"><div><b>Uitkomen oefenen</b><small>Spel ${p+1} van ${D.length} · spelnummer ${d.n}</small></div><button type="button" data-uo="dicht">Sluiten</button></div>
-<div class="uog"><div class="uot">${kant(0,'n')}${kant(3,'w')}<div class="uoc">${mid}</div>${kant(1,'e')}<div class="seat s">${st(2)}${hand(d.h[2],g,d)}${lab(2)}</div></div>
-<div class="uop"><p class="con">${kl(d.c)} <small>door Oost · niemand kwetsbaar</small></p><p>${kl(d.i)}</p><div aria-live="polite" style="display:contents">${uitleg}</div>
-<div class="btns"><button type="button" data-uo="vorige">Vorige</button><button type="button" class="pri" data-uo="volgende">Volgende spel</button></div>
-${ks.length?`<p class="note">${ks.filter(k=>gek[k]===D[k].m).length} van ${ks.length} gelijk aan het advies</p><div class="btns"><button type="button" data-uo="wis">Opnieuw beginnen</button></div>`:''}</div></div>`;
+  const {d,g}=L[p],af=g!=null,bod=[[],[],[],[]];d.bod.forEach(b=>bod[b.q].push(tegel(b.c)));
+  const nm=['Noord · partner','Oost · leider','Zuid · jij','West · dummy'],st=i=>`<div class="ctiles">${bod[i].join('')}</div>`,lab=i=>`<div class="lab${i===2&&!af?' on':''}">${nm[i]}${d.dealer===i?' · gever':''}</div>`;
+  const kant=(i,k)=>`<div class="seat ${k}">${lab(i)}${af?rows(d.orig[i]):''}${st(i)}</div>`;
+  const mid=!af?'Jij komt uit: klik op een kaart':g===d.card?`<div><small>Jij en het advies</small>${kaart(g,'')}</div>`:`<div><small>Jij</small>${kaart(g,'')}</div><div><small>Advies</small>${kaart(d.card,'')}</div>`;
+  const uitleg=af?`<p class="h">${g===d.card?'Zelfde keuze: '+kt(g):'Jij '+kt(g)+', advies '+kt(d.card)}</p><p><b>Waarom ${SN[su(d.card)]}:</b> ${kl(d.u.kleur)}.</p><p><b>Waarom deze kaart:</b> ${kl(d.u.kaart)}.</p>`+(g!==d.card?`<p><b>Jouw kaart:</b> ${kl(d.over[g])}</p>`:''):'';
+  const bet=d.bod.filter(b=>b.c!==-1&&b.d).map(b=>`<li><b>${NM[b.q]} ${kl(bt(b.c))}</b> ${kl(b.d)}</li>`).join('');
+  dlg.innerHTML=`<div class="uoh"><div><b>Uitkomen oefenen</b><small>Spelnummer ${d.seed}</small></div><button type="button" data-uo="dicht">Sluiten</button></div>
+<div class="uog"><div class="uot">${kant(0,'n')}${kant(3,'w')}<div class="uoc">${mid}</div>${kant(1,'e')}<div class="seat s">${st(2)}${hand(d.orig[2],g,d)}${lab(2)}</div></div>
+<div class="uop"><p class="con">${d.c.level}${kl(STR[d.c.strain])}${d.c.dbl?(d.c.dbl>1?' XX':' X'):''} <small>door Oost · niemand kwetsbaar</small></p><div aria-live="polite" style="display:contents">${uitleg}</div>
+<div class="btns">${p?'<button type="button" data-uo="vorige">Vorige</button>':''}<button type="button" class="pri" data-uo="volgende">${p<L.length-1?'Volgende':'Nieuw spel'}</button></div>
+<div><b>De bieding</b><ul class="uob">${bet}</ul></div>
+${stand.tot?`<p class="note">${stand.goed} van ${stand.tot} gelijk aan het advies</p><div class="btns"><button type="button" data-uo="wis">Telling op nul</button></div>`:''}</div></div>`;
 }
 dlg.addEventListener('click',e=>{
   const k=e.target.closest('button.card'),b=e.target.closest('[data-uo]');
-  if(k){if(!gek[p]){gek[p]=k.dataset.uk;bewaar();toon()}return}
+  if(k){const x=L[p];if(x.g==null){x.g=+k.dataset.uk;stand.tot++;if(x.g===x.d.card)stand.goed++;bewaar();toon()}return}
   if(!b)return;const a=b.dataset.uo;
   if(a==='dicht'){dlg.close();return}
-  if(a==='wis'){gek={};p=0;bewaar()}else p=(p+(a==='volgende'?1:D.length-1))%D.length;
+  if(a==='wis'){stand={goed:0,tot:0};bewaar();toon();return}
+  if(a==='vorige')p--;else if(p<L.length-1)p++;else nieuw();
   toon();dlg.scrollTop=0;
 });
-document.getElementById('bUo').addEventListener('click',()=>{toon();dlg.showModal();dlg.scrollTop=0});
+document.getElementById('bUo').addEventListener('click',()=>{if(!L.length||(p===L.length-1&&L[p].g!=null))nieuw();toon();dlg.showModal();dlg.scrollTop=0});
 }
 </script>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
