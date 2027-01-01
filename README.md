@@ -29,4 +29,4 @@ Bron van het biedsysteem: *Berry5 voor Clubspelers* (Gerrit de Wit, 2017).
 
 ## Copyright
 
-© 2026 Carlo van der Stoep. Alle rechten voorbehouden. De code en inhoud mogen niet worden gekopieerd of hergebruikt zonder toestemming; zie [LICENSE](LICENSE).
+© 2027 Carlo van der Stoep. Alle rechten voorbehouden. De code en inhoud mogen niet worden gekopieerd of hergebruikt zonder toestemming; zie [LICENSE](LICENSE).
