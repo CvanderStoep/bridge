@@ -4099,7 +4099,9 @@ function leadScore(r,s,tr,trn){
   if(has(12)&&has(11))sc+=30;else if(has(12))sc-=25;
   if(q>=0&&r[q]>=9&&!(has(12)&&has(11)))sc+=18+r[q];
   if(n===1&&r[0]<10&&trn>=1&&trn<=3)sc+=22;
-  if(n===2&&r[0]<9)sc+=10;
+  const lang=trn>=4; // met vier of meer troeven: geen introever zoeken, maar je lengte spelen zodat de leider moet troeven (spel 92794)
+  if(n===2&&r[0]<9&&!lang)sc+=10;
+  if(lang&&n>=4&&r[0]>=9&&!(has(12)&&!has(11)))sc+=12;
   if(n===2&&r[0]>=10&&r[0]<12&&r[1]!==r[0]-1)sc-=12;
   if(n>=3&&has(11)&&!has(12)&&!has(10))sc-=15;
   if(n>=3&&has(10)&&!has(11)&&!has(9))sc-=8;
@@ -4117,10 +4119,14 @@ function leadInfo(seat){
   if(leadInfoCache&&leadInfoCache.key===key)return leadInfoCache.v;
   const v={p:new Set(),o:new Set(),me:new Set(),pl:[0,0,0,0]},pa=(seat+2)%4;
   try{
-    const st=newAState(S.auction.dealer);
+    const st=newAState(S.auction.dealer);let sv=-1,sh=-1; // sv: wie Stayman bood, sh: de hoge kleur in het antwoord
     for(const c of S.auction.calls){
       const who=toAct(st),e=explainCall(st,who,c)||{c,d:''},d=e.d||'';
       const shown=new Set();
+      if(/^Stayman:/.test(d))sv=who;
+      else if(sv>=0&&who===(sv+2)%4&&/^Stayman-antwoord/.test(d)&&c>=0&&bS(c)<2)sh=bS(c);
+      // Stayman en dan SA zonder fit: de vrager heeft de andere hoge kleur (spel 40269)
+      else if(sh>=0&&who===sv&&c>=0&&bS(c)===4){shown.add(1-sh);v.stay=true;sh=-1}
       if(e.len)e.len.forEach((n,x)=>{if(x<4&&n>=4)shown.add(x)});
       if(c>=0&&bS(c)<4&&!LEAD_CONV.test(d))shown.add(bS(c));
       if(c>=0&&bS(c)<4&&/stop in/i.test(d)&&who%2!==seat%2)shown.add(bS(c)); // een stop van de tegenpartij: daar niet uitkomen
@@ -4144,9 +4150,11 @@ function openingLeadFrom(h,seat=3,info=null){
     // partners kleur is een voorkeur, geen wet: in een troefcontract niet als we samen 10+ kaarten hebben (de tegenpartij troeft dan snel)
     const pFit=!nt&&I.pl[s]+r.length>=10;
     if(I.p.has(s)&&s!==tr&&!pFit){sc+=nt?45:25;W.push('partners geboden kleur');if(!nt&&r.includes(12)&&!r.includes(11))sc+=25}  // ook met de aas
+    if(!nt&&ah&&s!==tr&&r.length<=5&&I.p.size&&!I.p.has(s)){sc+=12;W.push('met AH eerst de aas: je ziet de dummy en kunt daarna nog naar partners kleur')} // spel 55112
+    if(!nt&&trn>=4&&s!==tr&&r.length>=4&&r[0]>=9&&!(r[0]===12&&!ah))W.push('je lengte: met vier of meer troeven wil je de leider laten troeven');
     if(I.me.has(s)&&s!==tr&&!I.p.has(s)){sc+=nt?15:25;W.push('eigen geboden kleur');if(!nt&&r.includes(12)&&!r.includes(11))sc+=20} // eigen geboden kleur
     if(I.o.has(s)&&!I.p.has(s)&&s!==tr&&!(!nt&&r.length===1)){ // een singleton in hun kleur blijft een goede troefuitkomst (spel 68117)
-     const q=seqIdx(r,nt)>=0||ah;sc-=q?8:20;W.push(q?'door de tegenpartij geboden, maar met een serie':'door de tegenpartij geboden')}                              // niet in hun kleur, behalve met een serie
+     const q=seqIdx(r,nt)>=0||ah;sc-=q?8:20;if(I.stay&&nt&&s<2&&!q&&r[0]<=9)sc-=5;W.push(q?'door de tegenpartij geboden, maar met een serie':'door de tegenpartij geboden')}                              // niet in hun kleur, behalve met een serie
     if(!nt&&s===tr&&[...I.o].filter(x=>x!==tr).length>=2&&!r.some(x=>x>=9)&&r.length>=2&&r.length<=3){sc+=16;W.push('kleine troef: de tegenpartij liet twee kleuren zien')} // zij hebben twee kleuren: kleine troef tegen het introeven
     if(sc>bs){bs=sc;best=s}}
   // met AH in een zijkleur én een singleton: eerst de aas, dan zie je de dummy en kun je de singleton daarna nog spelen (spel 79044)
@@ -4174,7 +4182,7 @@ function uitkomstUitleg(h,card){
     const lang=[0,1,2,3].filter(x=>bySuit(h,x).length>n);if(!lang.length)return 'langste kleur, liefst met honneurs';
     const w=n<4&&r[0]===12&&r[1]===11?`${n}-kaart met AH`:seqIdx(r,true)>=0?`${n}-kaart met een serie`:'';
     const bod=lang.every(x=>info.o&&info.o.has(x)),l=lang.length>1?'de langere kleuren zijn':'de langere kleur is';
-    if(bod)return `${w||n+'-kaart'}: ${l} door de tegenpartij geboden`;
+    if(bod)return `${w||n+'-kaart'}: ${l} door de tegenpartij geboden of beloofd`;
     return w?`${w}: veiliger dan een langere kleur zonder serie`:'kleur waarin de uitkomst het minst weggeeft';
   };
   let kleur=pos.join(', ')||(info.trump?'troef':info.nt?ntKleur():n===1?'singleton: kans op een troefslag':n===2?'korte kleur zonder risico':'kleur waarin de uitkomst het minst weggeeft');
@@ -4210,7 +4218,7 @@ function uitkomstAnders(h,k,adv,u,I,tr){
   if(s===suit(adv))return `De kleur is goed, alleen de kaart niet. Afspraak: ${u.kaart}.`;
   if(s===tr)return r.some(x=>x>=9)?'Troef spelen met een plaatje erin kan je een troefslag kosten.':'Troef is vaak veilig, maar geeft de leider ook de tijd om zijn plan uit te voeren.';
   if(I.p.has(s))return `Partner heeft ${nm} geboden, dus dat is een begrijpelijke keuze. Hier gaat de andere kleur voor.`;
-  if(I.o.has(s))return nt||n>1?`De tegenpartij heeft ${nm} geboden. Daar help je de leider al snel mee.`:`Een singleton, maar wel in een kleur van de tegenpartij.`;
+  if(I.o.has(s))return nt||n>1?`De tegenpartij heeft ${nm} geboden of beloofd. Daar help je de leider al snel mee.`:`Een singleton, maar wel in een kleur van de tegenpartij.`;
   if(!nt&&r[0]===12&&r[1]!==11)return rank(k)===12?'Een losse aas uitspelen vangt meestal alleen kleintjes. Bewaar hem om een plaatje te slaan.':'Tegen een troefcontract speel je niet onder de aas uit.';
   if(nt&&n<=2)return 'Tegen SA is een korte kleur een gok op de lengte van partner.';
   if(nt&&n<bySuit(h,suit(adv)).length)return `Tegen SA wil je liever je langere kleur vrijspelen dan deze ${n}-kaart.`;
